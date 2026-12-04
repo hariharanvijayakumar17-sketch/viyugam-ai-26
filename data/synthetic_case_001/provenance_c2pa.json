@@ -1,0 +1,30 @@
+{
+  "standard": "C2PA-v2.3-aligned-synthetic-manifest",
+  "regulatory_alignment": "IT (Intermediary Guidelines) Amendment Rules 2026 (G.S.R. 120(E))",
+  "synthetic_disclosure_label": "[SYNTHETIC DEMO]",
+  "contains_real_personal_data": false,
+  "generated_by": "VIYUGAM AI scripts/generate_synthetic_case.py",
+  "generated_utc": "2026-12-04T18:44:24Z",
+  "assets": [
+    {
+      "file": "suspect_reference.png",
+      "sha256": "dce8858100ad801d94cdab2d8ae2db1a0ee888b621755f8a8690f23cc53c1fb1"
+    },
+    {
+      "file": "clips/CAM_01_JUNCTION.mp4",
+      "sha256": "53ae1d2fbb7ccee5087b426bd0a6276a328f5a5e793bf162022b02e878126179"
+    },
+    {
+      "file": "clips/CAM_02_MARKET.mp4",
+      "sha256": "9a5ef399451ae3a15d70c81253ab0dfd67827b7dca39c12243ddb2606276e81c"
+    },
+    {
+      "file": "clips/CAM_03_SERVICE_RD.mp4",
+      "sha256": "300d10ea2b2ed4a94a54b2acce00d9145c7a7193eabab4a4186f7952f0bb9d1b"
+    },
+    {
+      "file": "clips/CAM_04_HIGHWAY_ENTRY.mp4",
+      "sha256": "a7c2204607a1ea0324bb6a07f5edcdb49b03a72fd68de02e62a20b338cf58fb5"
+    }
+  ]
+}
