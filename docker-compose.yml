@@ -1,0 +1,71 @@
+# ============================================================================
+# VIYUGAM AI (வியூகம் AI) — 100% Air-Gapped Docker Compose Stack
+# - viyugam-inference-worker: network_mode: none (zero network interface)
+# - viyugam-backend: strictly internal: true bridge (zero internet egress)
+# - viyugam-frontend: localhost-only (127.0.0.1:8080) static Nginx workstation UI
+# ============================================================================
+
+services:
+  viyugam-inference-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: viyugam-ai/backend:1.0.0
+    container_name: viyugam-inference-worker
+    network_mode: none
+    read_only: false
+    environment:
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - ULTRALYTICS_OFFLINE=1
+      - OPENCLIP_OFFLINE=1
+      - VIYUGAM_DATA_DIR=/app/data
+      - VIYUGAM_MODELS_DIR=/app/models
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models:ro
+      - ./evidence_ro:/app/evidence:ro
+    command: ["python3", "-m", "unittest", "discover", "-s", "backend/tests", "-v"]
+    restart: "no"
+
+  viyugam-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: viyugam-ai/backend:1.0.0
+    container_name: viyugam-backend
+    networks:
+      - viyugam_airgap_internal
+    environment:
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - ULTRALYTICS_OFFLINE=1
+      - OPENCLIP_OFFLINE=1
+      - VIYUGAM_DATA_DIR=/app/data
+      - VIYUGAM_MODELS_DIR=/app/models
+      - VIYUGAM_TILES_DIR=/app/data/offline_tiles
+      - VIYUGAM_JWT_SECRET=${VIYUGAM_JWT_SECRET:-viyugam-offline-local-signing-key-change-in-prod-2026}
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models:ro
+      - ./evidence_ro:/app/evidence:ro
+    restart: unless-stopped
+
+  viyugam-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    image: viyugam-ai/frontend:1.0.0
+    container_name: viyugam-frontend
+    depends_on:
+      - viyugam-backend
+    networks:
+      - viyugam_airgap_internal
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+
+networks:
+  viyugam_airgap_internal:
+    driver: bridge
+    internal: true
