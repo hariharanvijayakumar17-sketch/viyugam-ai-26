@@ -73,11 +73,29 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
   const [rightTab, setRightTab] = useState("gis");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [hardwareTier, setHardwareTier] = useState<string>("");
+  const [currentView, setCurrentView] = useState<WorkbenchView | "launch">("leads");
+  const [flashTarget, setFlashTarget] = useState<string | null>(null);
+  const flashTimer = useRef<number | null>(null);
 
   const runRef = useRef<HTMLDivElement>(null);
   const leadsRef = useRef<HTMLElement>(null);
   const evidenceRef = useRef<HTMLElement>(null);
   const intelRef = useRef<HTMLElement>(null);
+
+  // Brief highlight ring so every nav click has visible feedback,
+  // even when the target is already on screen (no scroll needed).
+  const triggerFlash = useCallback((key: string) => {
+    setFlashTarget(key);
+    if (flashTimer.current) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setFlashTarget(null), 1400);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (flashTimer.current) window.clearTimeout(flashTimer.current);
+    },
+    []
+  );
 
   const loadWorkspaceData = useCallback(async () => {
     const [detail, leadsRes, driftRes, gisRes, auditRes] = await Promise.all([
@@ -204,7 +222,9 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
       onBackToIngest();
       return;
     }
+    setCurrentView(view);
     if (view === "gis" || view === "drift" || view === "custody") setRightTab(view);
+    const flashKey = view === "gis" || view === "drift" || view === "custody" ? "intel" : view;
     const target =
       view === "run"
         ? runRef.current
@@ -213,7 +233,13 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
         : view === "evidence"
         ? evidenceRef.current
         : intelRef.current;
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (view === "run") {
+      // No pipeline trace rendered yet — fall back to top of the case.
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    triggerFlash(flashKey);
   };
 
   const counts = useMemo(() => {
@@ -274,7 +300,9 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
           {/* Lead queue */}
           <section
             ref={leadsRef}
-            className="agent-card flex scroll-mt-3 flex-col overflow-hidden xl:col-span-3"
+            className={`agent-card flex scroll-mt-3 flex-col overflow-hidden transition-shadow duration-300 xl:col-span-3 ${
+              flashTarget === "leads" ? "ring-2 ring-agent/70 ring-offset-2 ring-offset-abyss" : ""
+            }`}
           >
             <div className="border-b border-white/10 bg-black/20 px-3 py-2.5">
               <SectionHeader
@@ -384,7 +412,12 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
           </section>
 
           {/* Intel tabs */}
-          <section ref={intelRef} className="scroll-mt-3 xl:col-span-4">
+          <section
+            ref={intelRef}
+            className={`scroll-mt-3 rounded-xl transition-shadow duration-300 xl:col-span-4 ${
+              flashTarget === "intel" ? "ring-2 ring-agent/70 ring-offset-2 ring-offset-abyss" : ""
+            }`}
+          >
             <Tabs.Root value={rightTab} onValueChange={setRightTab} className="flex flex-col gap-2">
               <Tabs.List className="agent-card grid grid-cols-3 gap-1 !shadow-none p-1">
                 {[

@@ -25,6 +25,8 @@ interface AgentSidebarProps {
   onToggleCollapse: () => void;
   currentView: WorkbenchView | "launch";
   onNavigate: (view: WorkbenchView | "launch") => void;
+  /** Nav ids that require an active case — rendered visibly locked. */
+  disabledIds?: Array<WorkbenchView | "launch">;
   hardwareTier?: string;
   onLogout: () => void;
 }
@@ -47,6 +49,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = ({
   onToggleCollapse,
   currentView,
   onNavigate,
+  disabledIds = [],
   hardwareTier,
   onLogout,
 }) => (
@@ -112,24 +115,38 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = ({
     <nav className="flex-1 space-y-0.5 overflow-y-auto p-2">
       {NAV.map((item) => {
         const active = currentView === item.id;
-        const Icon = item.icon;
+        const locked = disabledIds.includes(item.id);
+        const Icon = locked ? Lock : item.icon;
         return (
           <button
             key={item.id}
             type="button"
+            disabled={locked}
             onClick={() => onNavigate(item.id)}
-            title={collapsed ? `${item.label} — ${item.hint}` : undefined}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium transition-colors ${
-              active
+            title={
+              locked
+                ? `${item.label} — open a case to unlock`
+                : collapsed
+                ? `${item.label} — ${item.hint}`
+                : undefined
+            }
+            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium transition-colors ${
+              locked
+                ? "cursor-not-allowed border border-transparent text-ink2 opacity-45"
+                : active
                 ? "border border-agent/40 bg-agent/15 text-ink0"
                 : "border border-transparent text-ink1 hover:bg-white/[0.05] hover:text-ink0"
             } ${collapsed ? "justify-center" : ""}`}
           >
-            <Icon className={`h-4 w-4 shrink-0 ${active ? "text-agentSoft" : "text-ink2"}`} />
+            <Icon
+              className={`h-4 w-4 shrink-0 ${active && !locked ? "text-agentSoft" : "text-ink2"}`}
+            />
             {!collapsed && (
               <>
                 <span className="flex-1">{item.label}</span>
-                <span className="font-forensic-mono text-[10px] text-ink2">{item.hint}</span>
+                <span className="font-forensic-mono text-[10px] text-ink2">
+                  {locked ? "locked" : item.hint}
+                </span>
               </>
             )}
           </button>

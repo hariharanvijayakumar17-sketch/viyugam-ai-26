@@ -93,7 +93,10 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((v) => !v)}
         currentView="launch"
-        onNavigate={() => undefined}
+        onNavigate={(view) => {
+          if (view === "launch") window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        disabledIds={["run", "leads", "evidence", "gis", "drift", "custody"]}
         hardwareTier={hardwareTier}
         onLogout={onLogout}
       />
