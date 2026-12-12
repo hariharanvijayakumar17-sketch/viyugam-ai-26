@@ -7,8 +7,9 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowUpDown, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowUpDown, Film, ScrollText, ShieldAlert, ShieldCheck } from "lucide-react";
 import type { AuditEvent, MediaClip } from "../types/forensic";
+import { SectionHeader } from "./agent/primitives";
 
 interface CustodyAuditTableProps {
   clips: MediaClip[];
@@ -32,33 +33,44 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
         cell: (info) => <span className="font-forensic-mono">{info.getValue()}</span>,
       }),
       colHelper.accessor("actor_badge_id", {
-        header: "Officer Badge",
+        header: "Officer",
         cell: (info) => (
-          <span className="font-forensic-mono font-semibold text-[#111827]">
-            {info.getValue()}
-          </span>
+          <span className="font-forensic-mono font-semibold text-ink0">{info.getValue()}</span>
         ),
       }),
       colHelper.accessor("action_type", {
         header: "Action",
-        cell: (info) => (
-          <span className="font-forensic-mono text-[11px] text-[#0F4C81]">
-            {info.getValue()}
-          </span>
-        ),
+        cell: (info) => {
+          const v = info.getValue();
+          const tone = v.includes("ACCEPT")
+            ? "agent-pill-signal"
+            : v.includes("REJECT")
+            ? "agent-pill-reject"
+            : v.includes("FLAG")
+            ? "agent-pill-hold"
+            : "agent-pill-info";
+          return (
+            <span className={`agent-pill ${tone} !py-0`}>
+              <span className="font-forensic-mono text-[10px]">{v}</span>
+            </span>
+          );
+        },
       }),
       colHelper.accessor("target_entity_id", {
         header: "Target",
         cell: (info) => (
-          <span className="font-forensic-mono text-[11px] text-[#4B5563]">
+          <span className="font-forensic-mono max-w-[140px] truncate text-[11px] text-ink1">
             {info.getValue()}
           </span>
         ),
       }),
       colHelper.accessor("entry_hash", {
-        header: "Chain Hash (SHA-256)",
+        header: "Chain hash",
         cell: (info) => (
-          <span className="font-forensic-mono text-[10px] text-[#4B5563]" title={info.getValue()}>
+          <span
+            className="font-forensic-mono text-[10px] text-ink2"
+            title={info.getValue()}
+          >
             {info.getValue().slice(0, 14)}…
           </span>
         ),
@@ -78,13 +90,12 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* Hash Chain Integrity Banner */}
       {chainVerification && (
         <div
-          className={`flex items-center justify-between rounded border px-3 py-2 text-[11px] font-semibold ${
+          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold ${
             chainVerification.valid
-              ? "border-[#166534]/30 bg-[#DCFCE7] text-[#166534]"
-              : "border-[#991B1B]/40 bg-[#FEE2E2] text-[#991B1B]"
+              ? "border-signal/30 bg-signal/10 text-signal"
+              : "border-reject/40 bg-reject/10 text-reject"
           }`}
         >
           <span className="flex items-center gap-1.5">
@@ -94,45 +105,38 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
               <ShieldAlert className="h-4 w-4" />
             )}
             {chainVerification.valid
-              ? `APPEND-ONLY AUDIT CHAIN VERIFIED (${chainVerification.checked_count} entries)`
-              : "AUDIT CHAIN TAMPER MISMATCH DETECTED"}
+              ? `Audit chain verified · ${chainVerification.checked_count} entries`
+              : "Audit chain tamper mismatch detected"}
           </span>
           {chainVerification.chain_head_hash && (
-            <span className="font-forensic-mono text-[10px]">
-              HEAD: {chainVerification.chain_head_hash.slice(0, 12)}…
+            <span className="font-forensic-mono text-[10px] opacity-80">
+              head {chainVerification.chain_head_hash.slice(0, 12)}…
             </span>
           )}
         </div>
       )}
 
-      {/* Per-Clip SHA-256 Evidence Ledger */}
-      <div className="forensic-card overflow-hidden">
-        <div className="border-b border-[#D5DCE4] bg-[#F8FAFC] px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
-          Ingested Media Clips (Read-Only SHA-256 Ledger)
+      {/* Media ledger */}
+      <div className="agent-card overflow-hidden !shadow-none">
+        <div className="border-b border-white/10 px-3 py-2">
+          <SectionHeader icon={Film} title={`Media ledger · ${clips.length} clips`} />
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[11px]">
+          <table className="agent-table">
             <thead>
-              <tr className="border-b border-[#D5DCE4] text-[#4B5563]">
-                <th className="px-2.5 py-1.5 font-semibold">Camera</th>
-                <th className="px-2.5 py-1.5 font-semibold">File</th>
-                <th className="px-2.5 py-1.5 font-semibold">SHA-256 Digest</th>
+              <tr>
+                <th>Camera</th>
+                <th>File</th>
+                <th>SHA-256</th>
               </tr>
             </thead>
             <tbody>
               {clips.map((c) => (
-                <tr key={c.clip_id} className="border-b border-[#D5DCE4]/60">
-                  <td className="font-forensic-mono px-2.5 py-1.5 font-semibold text-[#111827]">
-                    {c.camera_id}
-                  </td>
-                  <td className="font-forensic-mono px-2.5 py-1.5 text-[#4B5563]">
-                    {c.file_name}
-                  </td>
-                  <td
-                    className="font-forensic-mono px-2.5 py-1.5 text-[10px] text-[#166534]"
-                    title={c.sha256_hex}
-                  >
-                    {c.sha256_hex.slice(0, 20)}…{c.sha256_hex.slice(-6)}
+                <tr key={c.clip_id}>
+                  <td className="font-forensic-mono font-semibold text-ink0">{c.camera_id}</td>
+                  <td className="font-forensic-mono text-ink1">{c.file_name}</td>
+                  <td className="font-forensic-mono text-[10px] text-signal" title={c.sha256_hex}>
+                    {c.sha256_hex.slice(0, 18)}…
                   </td>
                 </tr>
               ))}
@@ -141,26 +145,29 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
         </div>
       </div>
 
-      {/* Sortable TanStack Table of Officer Decisions */}
-      <div className="forensic-card overflow-hidden">
-        <div className="border-b border-[#D5DCE4] bg-[#F8FAFC] px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
-          Officer Adjudication &amp; Custody Audit Log
+      {/* Audit records grid */}
+      <div className="agent-card overflow-hidden !shadow-none">
+        <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
+          <SectionHeader icon={ScrollText} title={`Audit records · ${events.length}`} />
+          <ArrowUpDown className="h-3.5 w-3.5 text-ink2" />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[11px]">
-            <thead>
+        <div className="max-h-[300px] overflow-auto">
+          <table className="agent-table">
+            <thead className="sticky top-0 bg-raise">
               {table.getHeaderGroups().map((hg) => (
-                <tr key={hg.id} className="border-b border-[#D5DCE4] bg-[#FFFFFF] text-[#4B5563]">
-                  {hg.headers.map((header) => (
-                    <th key={header.id} className="px-2.5 py-1.5 font-semibold">
-                      <button
-                        type="button"
-                        onClick={header.column.getToggleSortingHandler()}
-                        className="flex items-center gap-1 hover:text-[#111827]"
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        <ArrowUpDown className="h-3 w-3" />
-                      </button>
+                <tr key={hg.id}>
+                  {hg.headers.map((h) => (
+                    <th
+                      key={h.id}
+                      onClick={h.column.getToggleSortingHandler()}
+                      className="cursor-pointer select-none"
+                    >
+                      {flexRender(h.column.columnDef.header, h.getContext())}
+                      {h.column.getIsSorted() === "asc"
+                        ? " ↑"
+                        : h.column.getIsSorted() === "desc"
+                        ? " ↓"
+                        : ""}
                     </th>
                   ))}
                 </tr>
@@ -168,16 +175,19 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
             </thead>
             <tbody>
               {table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className="border-b border-[#D5DCE4]/60 hover:bg-[#F8FAFC]">
+                <tr key={row.id}>
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-2.5 py-1.5">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
+                    <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
+          {events.length === 0 && (
+            <div className="px-3 py-4 text-[12px] text-ink2">
+              No audit events recorded for this case yet.
+            </div>
+          )}
         </div>
       </div>
     </div>

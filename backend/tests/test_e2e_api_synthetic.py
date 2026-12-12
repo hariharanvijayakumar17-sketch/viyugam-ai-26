@@ -45,7 +45,9 @@ async def _asgi_request(
 
     scope = {
         "type": "http",
-        "asgi": {"version": "3.0"},
+        # spec_version 2.4+ takes Starlette's direct file-send path, matching
+        # real servers (uvicorn) instead of the legacy disconnect-race path.
+        "asgi": {"version": "3.0", "spec_version": "2.4"},
         "http_version": "1.1",
         "method": method.upper(),
         "scheme": "http",
@@ -89,12 +91,23 @@ class TestEndToEndAirGapAPI(unittest.TestCase):
         self.tmp_path = Path(self.tmp.name)
         os.environ["VIYUGAM_DATA_DIR"] = str(self.tmp_path / "data")
         os.environ["VIYUGAM_DB_PATH"] = str(self.tmp_path / "data" / "e2e_forensic.sqlite3")
+        # Test-only credentials via env (never hardcoded): seeding reads these.
+        self.officer_password = "test-officer-passphrase-001"
+        self.auditor_password = "test-auditor-passphrase-002"
+        os.environ["VIYUGAM_JWT_SECRET"] = "test-jwt-signing-secret-32-chars-min"
+        os.environ["VIYUGAM_SEED_OFFICER_PASSWORD"] = self.officer_password
+        os.environ["VIYUGAM_SEED_SUPERVISOR_PASSWORD"] = "test-supervisor-passphrase-003"
+        os.environ["VIYUGAM_SEED_AUDITOR_PASSWORD"] = self.auditor_password
         self.settings = ViyugamSettings()
         self.app = create_app(self.settings)
 
     def tearDown(self) -> None:
         os.environ.pop("VIYUGAM_DATA_DIR", None)
         os.environ.pop("VIYUGAM_DB_PATH", None)
+        os.environ.pop("VIYUGAM_JWT_SECRET", None)
+        os.environ.pop("VIYUGAM_SEED_OFFICER_PASSWORD", None)
+        os.environ.pop("VIYUGAM_SEED_SUPERVISOR_PASSWORD", None)
+        os.environ.pop("VIYUGAM_SEED_AUDITOR_PASSWORD", None)
         self.tmp.cleanup()
 
     def _call(self, method: str, path: str, **kwargs):
@@ -115,7 +128,7 @@ class TestEndToEndAirGapAPI(unittest.TestCase):
             "/api/auth/login",
             json_body={
                 "badge_id": "TN-IO-1042",
-                "password": "viyugam-officer-2026",
+                "password": self.officer_password,
                 "fir_number": "FIR-2026-SYNTH-001",
             },
         )
@@ -158,7 +171,7 @@ class TestEndToEndAirGapAPI(unittest.TestCase):
             "/api/auth/login",
             json_body={
                 "badge_id": "TN-AUD-009",
-                "password": "viyugam-auditor-2026",
+                "password": self.auditor_password,
                 "fir_number": "FIR-2026-SYNTH-001",
             },
         )

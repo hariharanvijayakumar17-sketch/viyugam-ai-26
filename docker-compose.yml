@@ -36,6 +36,10 @@ services:
     container_name: viyugam-backend
     networks:
       - viyugam_airgap_internal
+    # Secrets resolve from the host environment or a git-ignored `.env` file
+    # (see `.env.example`). No fallback credentials are stored in this file.
+    env_file:
+      - .env
     environment:
       - HF_HUB_OFFLINE=1
       - TRANSFORMERS_OFFLINE=1
@@ -44,7 +48,11 @@ services:
       - VIYUGAM_DATA_DIR=/app/data
       - VIYUGAM_MODELS_DIR=/app/models
       - VIYUGAM_TILES_DIR=/app/data/offline_tiles
-      - VIYUGAM_JWT_SECRET=${VIYUGAM_JWT_SECRET:-viyugam-offline-local-signing-key-change-in-prod-2026}
+      - VIYUGAM_JWT_SECRET=${VIYUGAM_JWT_SECRET:?Set VIYUGAM_JWT_SECRET in your environment or .env file}
+      - VIYUGAM_SEED_OFFICER_PASSWORD=${VIYUGAM_SEED_OFFICER_PASSWORD:-}
+      - VIYUGAM_SEED_SUPERVISOR_PASSWORD=${VIYUGAM_SEED_SUPERVISOR_PASSWORD:-}
+      - VIYUGAM_SEED_AUDITOR_PASSWORD=${VIYUGAM_SEED_AUDITOR_PASSWORD:-}
+      - VIYUGAM_ENABLE_DEMO_SEED=${VIYUGAM_ENABLE_DEMO_SEED:-1}
     volumes:
       - ./data:/app/data
       - ./models:/app/models:ro

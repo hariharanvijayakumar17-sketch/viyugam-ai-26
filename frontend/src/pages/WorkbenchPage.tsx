@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
+import { Layers, Search } from "lucide-react";
 import { forensicApi } from "../api/client";
 import type {
   AuditEvent,
@@ -18,6 +19,15 @@ import { AdjudicationDock } from "../components/AdjudicationDock";
 import { TrailMapPanel } from "../components/TrailMapPanel";
 import { DriftAnnexureView } from "../components/DriftAnnexureView";
 import { CustodyAuditTable } from "../components/CustodyAuditTable";
+import { AgentSidebar, type WorkbenchView } from "../components/agent/AgentSidebar";
+import { AgentPromptBar } from "../components/agent/AgentPromptBar";
+import {
+  AgentLoader,
+  ConfidenceMeter,
+  EmptyState,
+  SectionHeader,
+  VerdictPill,
+} from "../components/agent/primitives";
 
 interface WorkbenchPageProps {
   activeCase: ForensicCase;
@@ -26,6 +36,10 @@ interface WorkbenchPageProps {
   onBackToIngest: () => void;
   onLogout: () => void;
 }
+
+type LeadFilter = "ALL" | "PENDING" | "HOLD" | "ACCEPTED" | "FLAGGED" | "REJECTED";
+
+const FILTERS: LeadFilter[] = ["ALL", "PENDING", "HOLD", "ACCEPTED", "FLAGGED", "REJECTED"];
 
 export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
   activeCase,
@@ -43,6 +57,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
   const [reasonNote, setReasonNote] = useState<string>("");
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [exporting, setExporting] = useState<boolean>(false);
+  const [booting, setBooting] = useState<boolean>(true);
 
   const [driftOffsets, setDriftOffsets] = useState<ClockOffsetRecord[]>([]);
   const [gis, setGis] = useState<GisPayload | null>(null);
@@ -52,6 +67,17 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
     checked_count: number;
     chain_head_hash?: string;
   } | null>(null);
+
+  const [leadFilter, setLeadFilter] = useState<LeadFilter>("ALL");
+  const [leadSearch, setLeadSearch] = useState("");
+  const [rightTab, setRightTab] = useState("gis");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [hardwareTier, setHardwareTier] = useState<string>("");
+
+  const runRef = useRef<HTMLDivElement>(null);
+  const leadsRef = useRef<HTMLElement>(null);
+  const evidenceRef = useRef<HTMLElement>(null);
+  const intelRef = useRef<HTMLElement>(null);
 
   const loadWorkspaceData = useCallback(async () => {
     const [detail, leadsRes, driftRes, gisRes, auditRes] = await Promise.all([
@@ -72,10 +98,50 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
   }, [activeCase.case_id]);
 
   useEffect(() => {
-    loadWorkspaceData().catch(() => undefined);
+    setBooting(true);
+    loadWorkspaceData()
+      .catch(() => undefined)
+      .finally(() => setBooting(false));
+    forensicApi
+      .getHealth()
+      .then((h) => setHardwareTier(h.hardware_tier))
+      .catch(() => undefined);
   }, [loadWorkspaceData]);
 
+  const filteredLeads = useMemo(() => {
+    const q = leadSearch.trim().toLowerCase();
+    return leads.filter((ld) => {
+      if (
+        leadFilter === "PENDING" &&
+        !(ld.officer_verdict === "PENDING" && ld.gate_status !== "HOLD_MANUAL_REVIEW")
+      )
+        return false;
+      if (leadFilter === "HOLD" && ld.gate_status !== "HOLD_MANUAL_REVIEW") return false;
+      if (
+        (leadFilter === "ACCEPTED" || leadFilter === "FLAGGED" || leadFilter === "REJECTED") &&
+        ld.officer_verdict !== leadFilter
+      )
+        return false;
+      if (
+        q &&
+        !`${ld.camera_id} ${ld.camera_name} ${ld.tracklet_id} ${ld.handoff?.plate_validated ?? ""}`
+          .toLowerCase()
+          .includes(q)
+      )
+        return false;
+      return true;
+    });
+  }, [leads, leadFilter, leadSearch]);
+
   const currentLead = leads[selectedIdx] ?? null;
+
+  const selectLeadById = useCallback(
+    (leadId: string) => {
+      const idx = leads.findIndex((l) => l.lead_id === leadId);
+      if (idx >= 0) setSelectedIdx(idx);
+    },
+    [leads]
+  );
 
   const handleVerdict = useCallback(
     async (verdict: "ACCEPTED" | "FLAGGED" | "REJECTED") => {
@@ -97,30 +163,29 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
     [activeCase.case_id, currentLead, loadWorkspaceData, officer.role, reasonNote, submitting]
   );
 
-  // Full Forensic Keyboard Workflow: A (Accept), F (Flag), R (Reject), J/K (Next/Prev), B (Boxes)
+  const stepLead = useCallback(
+    (dir: 1 | -1) => {
+      setSelectedIdx((i) => Math.min(Math.max(0, leads.length - 1), i + dir));
+    },
+    [leads.length]
+  );
+
+  // Keyboard workflow: A accept, F flag, R reject, J/K navigate, B boxes
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
-
       const key = e.key.toLowerCase();
-      if (key === "j") {
-        setSelectedIdx((i) => Math.min(Math.max(0, leads.length - 1), i + 1));
-      } else if (key === "k") {
-        setSelectedIdx((i) => Math.max(0, i - 1));
-      } else if (key === "b") {
-        setShowBoundingBoxes((prev) => !prev);
-      } else if (key === "a") {
-        handleVerdict("ACCEPTED");
-      } else if (key === "f") {
-        handleVerdict("FLAGGED");
-      } else if (key === "r") {
-        handleVerdict("REJECTED");
-      }
+      if (key === "j") stepLead(1);
+      else if (key === "k") stepLead(-1);
+      else if (key === "b") setShowBoundingBoxes((prev) => !prev);
+      else if (key === "a") handleVerdict("ACCEPTED");
+      else if (key === "f") handleVerdict("FLAGGED");
+      else if (key === "r") handleVerdict("REJECTED");
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleVerdict, leads.length]);
+  }, [handleVerdict, stepLead]);
 
   const handleExport = async (fmt: "pdf" | "json") => {
     setExporting(true);
@@ -134,147 +199,242 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
     }
   };
 
+  const handleNavigate = (view: WorkbenchView | "launch") => {
+    if (view === "launch") {
+      onBackToIngest();
+      return;
+    }
+    if (view === "gis" || view === "drift" || view === "custody") setRightTab(view);
+    const target =
+      view === "run"
+        ? runRef.current
+        : view === "leads"
+        ? leadsRef.current
+        : view === "evidence"
+        ? evidenceRef.current
+        : intelRef.current;
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const counts = useMemo(() => {
+    const c: Record<LeadFilter, number> = {
+      ALL: leads.length,
+      PENDING: 0,
+      HOLD: 0,
+      ACCEPTED: 0,
+      FLAGGED: 0,
+      REJECTED: 0,
+    };
+    leads.forEach((ld) => {
+      if (ld.gate_status === "HOLD_MANUAL_REVIEW") c.HOLD += 1;
+      if (ld.officer_verdict === "PENDING" && ld.gate_status !== "HOLD_MANUAL_REVIEW")
+        c.PENDING += 1;
+      if (ld.officer_verdict === "ACCEPTED") c.ACCEPTED += 1;
+      if (ld.officer_verdict === "FLAGGED") c.FLAGGED += 1;
+      if (ld.officer_verdict === "REJECTED") c.REJECTED += 1;
+    });
+    return c;
+  }, [leads]);
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#F4F6F8]">
-      <TopCaseBar
-        activeCase={activeCase}
-        officer={officer}
-        merkleRoot={merkleRoot}
-        exporting={exporting}
-        onExportPdf={() => handleExport("pdf")}
-        onExportJson={() => handleExport("json")}
-        onBackToIngest={onBackToIngest}
-        onLogout={onLogout}
-      />
+    <div className="flex min-h-screen bg-abyss">
+      <div className="sticky top-0 hidden h-screen md:block">
+        <AgentSidebar
+          officer={officer}
+          activeCase={activeCase}
+          merkleRoot={merkleRoot}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+          currentView="leads"
+          onNavigate={handleNavigate}
+          hardwareTier={hardwareTier}
+          onLogout={onLogout}
+        />
+      </div>
 
-      {pipeline && <PipelineStepper stages={pipeline.stages} />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopCaseBar
+          activeCase={activeCase}
+          officer={officer}
+          merkleRoot={merkleRoot}
+          exporting={exporting}
+          onExportPdf={() => handleExport("pdf")}
+          onExportJson={() => handleExport("json")}
+          onBackToIngest={onBackToIngest}
+          onLogout={onLogout}
+        />
 
-      {/* High-Density 3-Column Forensic Investigation Workbench */}
-      <main className="grid flex-1 grid-cols-1 gap-3 p-3 xl:grid-cols-12">
-        {/* Column 1 (Left): Candidate Leads Queue */}
-        <section className="forensic-card flex flex-col overflow-hidden xl:col-span-3">
-          <div className="flex items-center justify-between border-b border-[#D5DCE4] bg-[#F8FAFC] px-3 py-2">
-            <h2 className="text-[12px] font-bold uppercase tracking-wider text-[#111827]">
-              Candidate Leads ({leads.length})
-            </h2>
-            <span className="font-forensic-mono text-[10px] text-[#4B5563]">Gate: &lt;0.90 Hold</span>
+        {pipeline && (
+          <div ref={runRef} className="scroll-mt-3">
+            <PipelineStepper stages={pipeline.stages} overallStatus={pipeline.overall_status} />
           </div>
+        )}
 
-          <div className="divide-y divide-[#D5DCE4] overflow-y-auto">
-            {leads.length === 0 ? (
-              <div className="p-4 text-[12px] text-[#4B5563]">No candidate leads available.</div>
-            ) : (
-              leads.map((ld, idx) => {
-                const selected = idx === selectedIdx;
-                const badgeClass =
-                  ld.officer_verdict === "ACCEPTED"
-                    ? "bg-[#DCFCE7] text-[#166534]"
-                    : ld.officer_verdict === "REJECTED"
-                    ? "bg-[#FEE2E2] text-[#991B1B]"
-                    : ld.officer_verdict === "FLAGGED" || ld.gate_status === "HOLD_MANUAL_REVIEW"
-                    ? "bg-[#FEF3C7] text-[#92400E]"
-                    : "bg-[#F4F6F8] text-[#111827]";
-
-                return (
+        <main className="grid flex-1 grid-cols-1 gap-3 p-3 xl:grid-cols-12">
+          {/* Lead queue */}
+          <section
+            ref={leadsRef}
+            className="agent-card flex scroll-mt-3 flex-col overflow-hidden xl:col-span-3"
+          >
+            <div className="border-b border-white/10 bg-black/20 px-3 py-2.5">
+              <SectionHeader
+                icon={Layers}
+                title={`Lead queue · ${filteredLeads.length}/${leads.length}`}
+                action={<span className="agent-pill agent-pill-hold !py-0">gate 0.90</span>}
+              />
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink2" />
+                <input
+                  type="text"
+                  value={leadSearch}
+                  onChange={(e) => setLeadSearch(e.target.value)}
+                  placeholder="Filter by camera, tracklet, plate…"
+                  className="agent-input !py-1.5 pl-8 text-[12px]"
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {FILTERS.map((f) => (
                   <button
-                    key={ld.lead_id}
+                    key={f}
                     type="button"
-                    onClick={() => setSelectedIdx(idx)}
-                    className={`w-full p-3 text-left transition-colors ${
-                      selected
-                        ? "border-l-4 border-l-[#0F4C81] bg-[#F8FAFC]"
-                        : "bg-[#FFFFFF] hover:bg-[#F8FAFC]"
+                    onClick={() => setLeadFilter(f)}
+                    className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                      leadFilter === f
+                        ? "border-agent/50 bg-agent/15 text-ink0"
+                        : "border-white/10 text-ink2 hover:text-ink0"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-forensic-mono text-[12px] font-bold text-[#111827]">
-                        {ld.camera_id}
-                      </span>
-                      <span className={`font-forensic-mono rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeClass}`}>
-                        {ld.officer_verdict !== "PENDING"
-                          ? ld.officer_verdict
-                          : ld.gate_status === "HOLD_MANUAL_REVIEW"
-                          ? "HOLD <0.90"
-                          : "HIGH CONF"}
-                      </span>
-                    </div>
-                    <div className="font-forensic-mono mt-1 flex items-center justify-between text-[11px] text-[#4B5563]">
-                      <span>Conf: {ld.fused_confidence.toFixed(4)}</span>
-                      <span>
-                        Δ {ld.offset_applied_sec >= 0 ? "+" : ""}
-                        {ld.offset_applied_sec.toFixed(1)} s
-                      </span>
-                    </div>
-                    {ld.handoff && (
-                      <div className="font-forensic-mono mt-1 text-[11px] font-semibold text-[#0F4C81]">
-                        Handoff Plate: {ld.handoff.plate_validated}
-                      </div>
-                    )}
+                    {f} {counts[f]}
                   </button>
-                );
-              })
-            )}
-          </div>
-        </section>
+                ))}
+              </div>
+            </div>
 
-        {/* Column 2 (Center): Raw Evidence Inspector & Mandatory Officer Gate Dock */}
-        <section className="flex flex-col gap-3 xl:col-span-5">
-          <EvidenceInspector
+            <div className="max-h-[560px] flex-1 divide-y divide-white/5 overflow-y-auto">
+              {booting ? (
+                <div className="p-3">
+                  <AgentLoader label="Agent loading workspace" />
+                </div>
+              ) : filteredLeads.length === 0 ? (
+                <div className="p-3">
+                  <EmptyState
+                    icon={Layers}
+                    title="No leads match"
+                    hint="Adjust the filter or search — or run the agent pipeline."
+                  />
+                </div>
+              ) : (
+                filteredLeads.map((ld) => {
+                  const selected = currentLead?.lead_id === ld.lead_id;
+                  return (
+                    <button
+                      key={ld.lead_id}
+                      type="button"
+                      onClick={() => selectLeadById(ld.lead_id)}
+                      className={`w-full p-3 text-left transition-colors ${
+                        selected
+                          ? "border-l-2 border-l-agent bg-agent/10"
+                          : "border-l-2 border-l-transparent hover:bg-white/[0.03]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-forensic-mono text-[12px] font-bold text-ink0">
+                          {ld.camera_id}
+                        </span>
+                        <VerdictPill verdict={ld.officer_verdict} gateStatus={ld.gate_status} />
+                      </div>
+                      <div className="mt-1.5">
+                        <ConfidenceMeter value={ld.fused_confidence} threshold={0.9} />
+                      </div>
+                      <div className="font-forensic-mono mt-1 flex items-center justify-between text-[10px] text-ink2">
+                        <span className="truncate">{ld.tracklet_id}</span>
+                        <span>
+                          Δ {ld.offset_applied_sec >= 0 ? "+" : ""}
+                          {ld.offset_applied_sec.toFixed(1)}s
+                        </span>
+                      </div>
+                      {ld.handoff && (
+                        <div className="font-forensic-mono mt-1 text-[11px] font-semibold text-agentSoft">
+                          ⛟ {ld.handoff.plate_validated}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </section>
+
+          {/* Evidence + approval */}
+          <section ref={evidenceRef} className="flex scroll-mt-3 flex-col gap-3 xl:col-span-5">
+            <EvidenceInspector
+              activeCase={activeCase}
+              lead={currentLead}
+              showBoundingBoxes={showBoundingBoxes}
+              onToggleBoundingBoxes={() => setShowBoundingBoxes((v) => !v)}
+            />
+            <AdjudicationDock
+              lead={currentLead}
+              officerRole={officer.role}
+              reasonNote={reasonNote}
+              onReasonNoteChange={setReasonNote}
+              onVerdict={handleVerdict}
+              submitting={submitting}
+            />
+          </section>
+
+          {/* Intel tabs */}
+          <section ref={intelRef} className="scroll-mt-3 xl:col-span-4">
+            <Tabs.Root value={rightTab} onValueChange={setRightTab} className="flex flex-col gap-2">
+              <Tabs.List className="agent-card grid grid-cols-3 gap-1 !shadow-none p-1">
+                {[
+                  { v: "gis", label: "GIS · IST" },
+                  { v: "drift", label: "Drift" },
+                  { v: "custody", label: "Custody" },
+                ].map((t) => (
+                  <Tabs.Trigger
+                    key={t.v}
+                    value={t.v}
+                    className="rounded-lg px-2 py-1.5 text-[12px] font-semibold text-ink2 data-[state=active]:bg-agent/20 data-[state=active]:text-ink0"
+                  >
+                    {t.label}
+                  </Tabs.Trigger>
+                ))}
+              </Tabs.List>
+
+              <Tabs.Content value="gis">
+                <TrailMapPanel gis={gis} selectedCameraId={currentLead?.camera_id} />
+              </Tabs.Content>
+              <Tabs.Content value="drift">
+                <DriftAnnexureView clockOffsets={driftOffsets} />
+              </Tabs.Content>
+              <Tabs.Content value="custody">
+                <CustodyAuditTable
+                  clips={clips}
+                  events={auditEvents}
+                  chainVerification={auditVerify}
+                />
+              </Tabs.Content>
+            </Tabs.Root>
+          </section>
+        </main>
+
+        {/* Agent command bar */}
+        <div className="sticky bottom-0 p-3 pt-0">
+          <AgentPromptBar
             activeCase={activeCase}
-            lead={currentLead}
-            showBoundingBoxes={showBoundingBoxes}
-            onToggleBoundingBoxes={() => setShowBoundingBoxes((v) => !v)}
-          />
-          <AdjudicationDock
-            lead={currentLead}
-            officerRole={officer.role}
-            reasonNote={reasonNote}
-            onReasonNoteChange={setReasonNote}
+            hardwareTier={hardwareTier}
+            onPrevLead={() => stepLead(-1)}
+            onNextLead={() => stepLead(1)}
+            onToggleBoxes={() => setShowBoundingBoxes((v) => !v)}
             onVerdict={handleVerdict}
+            onExportPdf={() => handleExport("pdf")}
+            onExportJson={() => handleExport("json")}
+            readOnly={officer.role === "AUDITOR"}
             submitting={submitting}
           />
-        </section>
-
-        {/* Column 3 (Right): Offline GIS Trail, Drift Annexure & Custody Audit Ledger */}
-        <section className="xl:col-span-4">
-          <Tabs.Root defaultValue="gis" className="flex flex-col gap-2">
-            <Tabs.List className="grid grid-cols-3 rounded border border-[#D5DCE4] bg-[#FFFFFF] p-1">
-              <Tabs.Trigger
-                value="gis"
-                className="rounded px-2 py-1.5 text-[12px] font-semibold text-[#4B5563] data-[state=active]:bg-[#1E293B] data-[state=active]:text-white"
-              >
-                GIS &amp; Timeline
-              </Tabs.Trigger>
-              <Tabs.Trigger
-                value="drift"
-                className="rounded px-2 py-1.5 text-[12px] font-semibold text-[#4B5563] data-[state=active]:bg-[#1E293B] data-[state=active]:text-white"
-              >
-                Drift Annexure
-              </Tabs.Trigger>
-              <Tabs.Trigger
-                value="custody"
-                className="rounded px-2 py-1.5 text-[12px] font-semibold text-[#4B5563] data-[state=active]:bg-[#1E293B] data-[state=active]:text-white"
-              >
-                Custody Ledger
-              </Tabs.Trigger>
-            </Tabs.List>
-
-            <Tabs.Content value="gis">
-              <TrailMapPanel gis={gis} selectedCameraId={currentLead?.camera_id} />
-            </Tabs.Content>
-            <Tabs.Content value="drift">
-              <DriftAnnexureView clockOffsets={driftOffsets} />
-            </Tabs.Content>
-            <Tabs.Content value="custody">
-              <CustodyAuditTable
-                clips={clips}
-                events={auditEvents}
-                chainVerification={auditVerify}
-              />
-            </Tabs.Content>
-          </Tabs.Root>
-        </section>
-      </main>
+        </div>
+      </div>
     </div>
   );
 };

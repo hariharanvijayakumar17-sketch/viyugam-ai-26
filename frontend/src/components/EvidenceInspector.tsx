@@ -1,17 +1,20 @@
 import React, { useEffect, useState } from "react";
 import {
   Check,
+  Clock,
   Copy,
   Eye,
   EyeOff,
+  FileSearch,
+  Fingerprint,
+  RotateCcw,
+  ScanSearch,
   ZoomIn,
   ZoomOut,
-  RotateCcw,
-  Clock,
-  Fingerprint,
 } from "lucide-react";
 import { forensicApi } from "../api/client";
 import type { CandidateLead, ForensicCase } from "../types/forensic";
+import { ConfidenceMeter, SectionHeader, ToolChip } from "./agent/primitives";
 
 interface EvidenceInspectorProps {
   activeCase: ForensicCase;
@@ -43,16 +46,14 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
         ? lead.annotated_frame_path
         : lead.raw_frame_path;
 
-    forensicApi
-      .fetchProtectedImageUrl(activeCase.case_id, targetPath)
-      .then((url) => {
-        if (!active) {
-          if (url) URL.revokeObjectURL(url);
-          return;
-        }
-        prevUrl = url;
-        setFrameUrl(url);
-      });
+    forensicApi.fetchProtectedImageUrl(activeCase.case_id, targetPath).then((url) => {
+      if (!active) {
+        if (url) URL.revokeObjectURL(url);
+        return;
+      }
+      prevUrl = url;
+      setFrameUrl(url);
+    });
 
     return () => {
       active = false;
@@ -82,8 +83,12 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
 
   if (!lead) {
     return (
-      <div className="forensic-card flex h-80 items-center justify-center p-6 text-[#4B5563]">
-        Select a candidate lead from the left ledger to inspect the raw uncropped frame and cryptographic digest.
+      <div className="agent-card flex h-80 flex-col items-center justify-center gap-2 p-6 text-center">
+        <FileSearch className="h-6 w-6 text-ink2" />
+        <p className="max-w-sm text-[12px] text-ink1">
+          Select a candidate lead from the queue to inspect the raw uncropped frame, score
+          breakdown, and cryptographic digest.
+        </p>
       </div>
     );
   }
@@ -99,16 +104,17 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
   const driftSign = lead.offset_applied_sec >= 0 ? "+" : "";
 
   return (
-    <div className="forensic-card flex flex-col overflow-hidden">
+    <div className="agent-card overflow-hidden">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D5DCE4] bg-[#F8FAFC] px-3 py-2">
-        <div className="flex items-center gap-2">
-          <span className="font-forensic-mono text-[12px] font-semibold text-[#111827]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/20 px-3 py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="font-forensic-mono text-[12px] font-bold text-ink0">
             {lead.camera_id}
           </span>
-          <span className="text-[12px] text-[#4B5563]">{lead.camera_name}</span>
-          <span className="rounded border border-[#D5DCE4] bg-[#FFFFFF] px-1.5 py-0.5 text-[11px] font-medium text-[#111827]">
-            {showBoundingBoxes ? "Overlay: BBOX ON" : "RAW UNCROPPED FRAME"}
+          <span className="truncate text-[12px] text-ink1">{lead.camera_name}</span>
+          <span className={`agent-pill ${showBoundingBoxes ? "agent-pill-agent" : ""}`}>
+            <ScanSearch className="h-3 w-3" />
+            {showBoundingBoxes ? "Overlay · boxes on" : "Raw uncropped frame"}
           </span>
         </div>
 
@@ -116,159 +122,168 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
           <button
             type="button"
             onClick={onToggleBoundingBoxes}
-            className={`flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
-              showBoundingBoxes
-                ? "border-[#0F4C81] bg-[#FFFFFF] text-[#0F4C81]"
-                : "border-[#D5DCE4] bg-[#FFFFFF] text-[#111827]"
-            }`}
-            title="Toggle Bounding Boxes (Keyboard: B)"
+            className="agent-btn-ghost !py-1.5"
+            title="Toggle bounding boxes (B)"
           >
             {showBoundingBoxes ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
             <span>Boxes</span>
-            <kbd className="forensic-kbd">B</kbd>
+            <kbd className="agent-kbd">B</kbd>
           </button>
-
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
-            className="rounded border border-[#D5DCE4] bg-[#FFFFFF] p-1 text-[#111827] hover:bg-[#F4F6F8]"
-            title="Zoom In"
+            className="agent-btn-ghost !px-2 !py-1.5"
+            title="Zoom in"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
-            className="rounded border border-[#D5DCE4] bg-[#FFFFFF] p-1 text-[#111827] hover:bg-[#F4F6F8]"
-            title="Zoom Out"
+            className="agent-btn-ghost !px-2 !py-1.5"
+            title="Zoom out"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={() => setZoom(1)}
-            className="rounded border border-[#D5DCE4] bg-[#FFFFFF] p-1 text-[#111827] hover:bg-[#F4F6F8]"
-            title="Reset Zoom"
+            className="agent-btn-ghost !px-2 !py-1.5"
+            title="Reset zoom"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Side-by-side Frame + Reference Suspect Thumbnail */}
+      {/* Frame + context cards */}
       <div className="grid grid-cols-1 gap-3 p-3 lg:grid-cols-12">
-        <div className="overflow-auto rounded border border-[#D5DCE4] bg-[#ECEFF3] lg:col-span-9">
+        <div className="agent-inset overflow-auto lg:col-span-8">
           <div className="flex min-h-[260px] items-center justify-center p-2">
             {frameUrl ? (
               <img
                 src={frameUrl}
                 alt={`Evidence frame from ${lead.camera_id}`}
                 style={{ transform: `scale(${zoom})`, transformOrigin: "center center" }}
-                className="max-h-[340px] w-auto object-contain transition-transform duration-150"
+                className="max-h-[340px] w-auto rounded-md object-contain transition-transform duration-150"
               />
             ) : (
-              <span className="text-[12px] text-[#4B5563]">Loading raw frame...</span>
+              <span className="flex items-center gap-2 text-[12px] text-ink2">
+                Loading raw frame<span className="agent-caret" />
+              </span>
             )}
           </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-2 lg:col-span-3">
-          <div className="rounded border border-[#D5DCE4] bg-[#F8FAFC] p-2">
-            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
-              Suspect Reference
-            </div>
+        <div className="flex flex-col gap-2.5 lg:col-span-4">
+          {/* Suspect reference context card */}
+          <div className="agent-inset p-2.5">
+            <SectionHeader icon={FileSearch} title="Suspect reference" />
             {refPhotoUrl ? (
               <img
                 src={refPhotoUrl}
-                alt="Suspect Reference"
-                className="mx-auto max-h-[160px] w-auto rounded border border-[#D5DCE4] object-contain"
+                alt="Suspect reference"
+                className="mx-auto max-h-[150px] w-auto rounded-md border border-white/10 object-contain"
               />
             ) : (
-              <div className="flex h-28 items-center justify-center text-[11px] text-[#4B5563]">
+              <div className="flex h-24 items-center justify-center text-[11px] text-ink2">
                 No reference photo
               </div>
             )}
+            <div
+              className="font-forensic-mono mt-1.5 truncate text-center text-[10px] text-ink2"
+              title={activeCase.suspect_photo_sha256}
+            >
+              sha256 {activeCase.suspect_photo_sha256?.slice(0, 20) ?? "—"}…
+            </div>
           </div>
 
-          {/* Multimodal Confidence Breakdown */}
-          <div className="rounded border border-[#D5DCE4] bg-[#FFFFFF] p-2">
-            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
-              Score Breakdown
-            </div>
-            <dl className="space-y-1 text-[12px]">
-              <div className="flex justify-between">
-                <dt className="text-[#4B5563]">ArcFace (Face)</dt>
-                <dd className="font-forensic-mono font-semibold">{lead.face_score.toFixed(4)}</dd>
+          {/* Score breakdown context card */}
+          <div className="agent-inset p-2.5">
+            <SectionHeader icon={ScanSearch} title="Fusion trace" />
+            <dl className="space-y-1.5 text-[12px]">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-ink1">ArcFace · face</dt>
+                <dd className="font-forensic-mono font-semibold text-ink0">
+                  {lead.face_score.toFixed(4)}
+                </dd>
               </div>
-              <div className="flex justify-between">
-                <dt className="text-[#4B5563]">OpenCLIP (Body)</dt>
-                <dd className="font-forensic-mono font-semibold">{lead.body_score.toFixed(4)}</dd>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-ink1">OpenCLIP · body</dt>
+                <dd className="font-forensic-mono font-semibold text-ink0">
+                  {lead.body_score.toFixed(4)}
+                </dd>
               </div>
-              <div className="flex justify-between">
-                <dt className="text-[#4B5563]">Tamil→EN Text</dt>
-                <dd className="font-forensic-mono font-semibold">{lead.text_score.toFixed(4)}</dd>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-ink1">Tamil→EN · text</dt>
+                <dd className="font-forensic-mono font-semibold text-ink0">
+                  {lead.text_score.toFixed(4)}
+                </dd>
               </div>
               {lead.handoff && (
-                <div className="flex justify-between border-t border-[#D5DCE4] pt-1">
-                  <dt className="text-[#4B5563]">Vehicle Handoff</dt>
-                  <dd className="font-forensic-mono font-semibold text-[#0F4C81]">
-                    {lead.handoff.handoff_confidence.toFixed(3)} ({lead.handoff.plate_validated})
+                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-1.5">
+                  <dt className="text-ink1">Vehicle handoff</dt>
+                  <dd className="font-forensic-mono font-semibold text-agentSoft">
+                    {lead.handoff.handoff_confidence.toFixed(3)} · {lead.handoff.plate_validated}
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between border-t border-[#D5DCE4] pt-1">
-                <dt className="font-semibold text-[#111827]">Fused Confidence</dt>
-                <dd className="font-forensic-mono font-bold text-[#111827]">
-                  {lead.fused_confidence.toFixed(4)}
-                </dd>
+              <div className="border-t border-white/10 pt-1.5">
+                <div className="mb-1 flex items-center justify-between">
+                  <dt className="font-semibold text-ink0">Fused</dt>
+                  <span className="agent-pill agent-pill-agent !py-0.5">gate 0.90</span>
+                </div>
+                <ConfidenceMeter value={lead.fused_confidence} threshold={0.9} />
               </div>
             </dl>
           </div>
         </div>
       </div>
 
-      {/* Cryptographic Hash & Raw OSD vs Calibrated IST Clock Strip */}
-      <div className="grid grid-cols-1 gap-2 border-t border-[#D5DCE4] bg-[#F8FAFC] px-3 py-2 md:grid-cols-2">
+      {/* Clock + hash strip */}
+      <div className="grid grid-cols-1 gap-2 border-t border-white/10 bg-black/20 px-3 py-2.5 md:grid-cols-2">
         <div className="flex items-start gap-2">
-          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#0F4C81]" />
-          <div className="text-[11px]">
-            <div className="font-semibold text-[#111827]">
-              Clock Calibration (Bit-Preserving Sidecar)
+          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-info" />
+          <div className="min-w-0 text-[11px]">
+            <div className="font-semibold text-ink0">Clock calibration · bit-preserving</div>
+            <div className="font-forensic-mono truncate text-ink1">
+              OSD {lead.raw_osd_ts || "N/A"}
             </div>
-            <div className="font-forensic-mono text-[#4B5563]">
-              Raw DVR OSD: {lead.raw_osd_ts || "N/A"}
-            </div>
-            <div className="font-forensic-mono font-semibold text-[#111827]">
-              Calibrated IST: {lead.calibrated_ist_ts || "Pending"}{" "}
-              <span className="ml-1 rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] text-[#92400E]">
+            <div className="font-forensic-mono text-ink0">
+              IST {lead.calibrated_ist_ts || "pending"}{" "}
+              <span className="agent-pill agent-pill-hold ml-1 !py-0">
                 Δ {driftSign}
-                {lead.offset_applied_sec.toFixed(1)} s
+                {lead.offset_applied_sec.toFixed(1)}s
               </span>
             </div>
           </div>
         </div>
 
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2 overflow-hidden">
-            <Fingerprint className="mt-0.5 h-4 w-4 shrink-0 text-[#166534]" />
+          <div className="flex min-w-0 items-start gap-2">
+            <Fingerprint className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
             <div className="min-w-0 text-[11px]">
-              <div className="flex items-center gap-1.5 font-semibold text-[#111827]">
-                <span>Clip SHA-256 Digest</span>
-                <span className="rounded bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] font-semibold text-[#166534]">
-                  HASH VERIFIED
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5 font-semibold text-ink0">
+                <span>Clip SHA-256</span>
+                <span className="agent-pill agent-pill-signal !py-0">verified</span>
               </div>
-              <div className="font-forensic-mono truncate text-[#4B5563]" title={lead.clip_sha256}>
+              <div
+                className="font-forensic-mono truncate text-ink1"
+                title={lead.clip_sha256 || lead.raw_frame_sha256}
+              >
                 {lead.clip_sha256 || lead.raw_frame_sha256}
+              </div>
+              <div className="mt-1 flex flex-wrap gap-1">
+                <ToolChip label="sha256-verify" detail="read-only" />
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleCopyHash}
-            className="flex shrink-0 items-center gap-1 rounded border border-[#D5DCE4] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#111827] hover:bg-[#F4F6F8]"
-          >
-            {copiedHash ? <Check className="h-3 w-3 text-[#166534]" /> : <Copy className="h-3 w-3" />}
+          <button type="button" onClick={handleCopyHash} className="agent-btn-ghost shrink-0 !py-1.5">
+            {copiedHash ? (
+              <Check className="h-3 w-3 text-signal" />
+            ) : (
+              <Copy className="h-3 w-3" />
+            )}
             <span>{copiedHash ? "Copied" : "Copy"}</span>
           </button>
         </div>
