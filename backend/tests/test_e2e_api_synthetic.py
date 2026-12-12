@@ -217,5 +217,65 @@ class TestEndToEndAirGapAPI(unittest.TestCase):
         self.assertIn("application/pdf", hdrs.get("content-type", ""))
 
 
+class TestSessionHeaderFallback(unittest.TestCase):
+    """The HS256 session token must work via `Authorization` AND the
+    `x-viyugam-session` fallback header (for proxies that strip Authorization)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp_path = Path(self.tmp.name)
+        os.environ["VIYUGAM_DATA_DIR"] = str(self.tmp_path / "data")
+        os.environ["VIYUGAM_DB_PATH"] = str(self.tmp_path / "data" / "hdr_forensic.sqlite3")
+        os.environ["VIYUGAM_JWT_SECRET"] = "test-jwt-signing-secret-32-chars-min"
+        os.environ["VIYUGAM_SEED_OFFICER_PASSWORD"] = "test-officer-passphrase-001"
+        os.environ["VIYUGAM_SEED_SUPERVISOR_PASSWORD"] = "test-supervisor-passphrase-003"
+        os.environ["VIYUGAM_SEED_AUDITOR_PASSWORD"] = "test-auditor-passphrase-002"
+        self.app = create_app(ViyugamSettings())
+
+    def tearDown(self) -> None:
+        os.environ.pop("VIYUGAM_DATA_DIR", None)
+        os.environ.pop("VIYUGAM_DB_PATH", None)
+        os.environ.pop("VIYUGAM_JWT_SECRET", None)
+        os.environ.pop("VIYUGAM_SEED_OFFICER_PASSWORD", None)
+        os.environ.pop("VIYUGAM_SEED_SUPERVISOR_PASSWORD", None)
+        os.environ.pop("VIYUGAM_SEED_AUDITOR_PASSWORD", None)
+        self.tmp.cleanup()
+
+    def _call(self, method: str, path: str, **kwargs):
+        return asyncio.run(_asgi_request(self.app, method, path, **kwargs))
+
+    def test_fallback_session_header_accepted(self) -> None:
+        code, body, _ = self._call(
+            "POST",
+            "/api/auth/login",
+            json_body={
+                "badge_id": "TN-IO-1042",
+                "password": "test-officer-passphrase-001",
+                "fir_number": "FIR-2026-SYNTH-001",
+            },
+        )
+        self.assertEqual(code, 200)
+        token = json.loads(body)["access_token"]
+
+        # Standard Authorization bearer header.
+        code, body, _ = self._call(
+            "GET", "/api/auth/me", headers={"Authorization": f"Bearer {token}"}
+        )
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["badge_id"], "TN-IO-1042")
+
+        # Fallback header with raw token (proxy-stripped Authorization case).
+        code, body, _ = self._call(
+            "GET", "/api/auth/me", headers={"X-Viyugam-Session": token}
+        )
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["badge_id"], "TN-IO-1042")
+
+        # No session header at all -> 401 with actionable detail.
+        code, body, _ = self._call("GET", "/api/auth/me")
+        self.assertEqual(code, 401)
+        self.assertIn("x-viyugam-session", json.loads(body)["detail"])
+
+
 if __name__ == "__main__":
     unittest.main()

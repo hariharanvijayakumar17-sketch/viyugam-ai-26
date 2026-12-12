@@ -13,22 +13,41 @@ const API_BASE = "";
 
 class OfflineForensicClient {
   private token: string | null = null;
+  private unauthorizedHandler: (() => void) | null = null;
 
   setToken(token: string | null) {
     this.token = token;
   }
 
+  /** Register a callback fired when the backend rejects our session (401). */
+  onUnauthorized(handler: (() => void) | null) {
+    this.unauthorizedHandler = handler;
+  }
+
+  /** Attach the session token under both the standard and fallback headers. */
+  private authHeaders(): Record<string, string> {
+    if (!this.token) return {};
+    return {
+      Authorization: `Bearer ${this.token}`,
+      "X-Viyugam-Session": this.token,
+    };
+  }
+
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      ...this.authHeaders(),
       ...(init.headers as Record<string, string>),
     };
-    if (this.token) {
-      headers["Authorization"] = `Bearer ${this.token}`;
-    }
     const resp = await fetch(`${API_BASE}${path}`, { ...init, headers });
     if (!resp.ok) {
       const errBody = await resp.json().catch(() => ({ detail: resp.statusText }));
+      if (resp.status === 401 && path !== "/api/auth/login") {
+        // Session missing/expired server-side: drop local state and bounce to sign-in.
+        this.token = null;
+        this.unauthorizedHandler?.();
+        throw new Error("Session expired or rejected — please sign in again.");
+      }
       throw new Error(errBody.detail || `Request failed (${resp.status})`);
     }
     return resp.json() as Promise<T>;
@@ -140,8 +159,7 @@ class OfflineForensicClient {
 
   async fetchProtectedImageUrl(caseId: string, absolutePath: string): Promise<string> {
     if (!absolutePath) return "";
-    const headers: Record<string, string> = {};
-    if (this.token) headers["Authorization"] = `Bearer ${this.token}`;
+    const headers: Record<string, string> = this.authHeaders();
     const resp = await fetch(
       `${API_BASE}/api/cases/${caseId}/media/frame?path=${encodeURIComponent(absolutePath)}`,
       { headers }

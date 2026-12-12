@@ -18,13 +18,19 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.config import ViyugamSettings, get_settings
 from backend.db.repository import ForensicRepository
 
 PBKDF2_ITERATIONS = 120_000
+
+# Alternate session-token header. Some sandboxed preview / gateway proxies
+# strip the standard `Authorization` header; the workstation accepts the same
+# HS256 bearer token here as a fallback. Security-equivalent: same secret,
+# same TTL, same verification — just a different header name.
+SESSION_TOKEN_HEADER = "x-viyugam-session"
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     "OFFICER": frozenset(
@@ -251,15 +257,26 @@ def build_auth_dependency(auth_service: AuthRBACService):
     """Factory returning a FastAPI dependency that resolves AuthenticatedOfficer."""
 
     def _get_current_officer(
+        request: Request,
         credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     ) -> AuthenticatedOfficer:
-        if credentials is None:
+        token: str | None = credentials.credentials if credentials else None
+        if not token:
+            # Fallback for proxies/gateways that strip `Authorization`.
+            fallback = (request.headers.get(SESSION_TOKEN_HEADER) or "").strip()
+            if fallback.lower().startswith("bearer "):
+                fallback = fallback[7:].strip()
+            token = fallback or None
+        if not token:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Missing offline bearer session token",
+                detail=(
+                    "Missing offline bearer session token "
+                    "(Authorization header or x-viyugam-session)"
+                ),
             )
         try:
-            return auth_service.verify_token(credentials.credentials)
+            return auth_service.verify_token(token)
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
