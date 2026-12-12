@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, Download, FileJson, FlaskConical } from "lucide-react";
+import { AlertTriangle, Download, FileJson } from "lucide-react";
 import type { ForensicCase, OfficerProfile } from "../types/forensic";
 
 interface TopCaseBarProps {
@@ -28,19 +28,12 @@ export const TopCaseBar: React.FC<TopCaseBarProps> = ({
       {isSynthetic && (
         <div className="flex items-center justify-center gap-2 border-b border-hold/25 bg-hold/10 px-4 py-1 text-[11px] font-semibold text-hold">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>
-            SYNTHETIC DEMO — Controlled synthetic test pack. Zero real police or citizen
-            surveillance data.
-          </span>
+          <span>SYNTHETIC DEMO — no real surveillance data.</span>
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="agent-pill agent-pill-agent">
-            <FlaskConical className="h-3 w-3" />
-            Agentic Run
-          </span>
           {activeCase ? (
             <>
               <span className="font-forensic-mono rounded-md border border-agent/40 bg-agent/10 px-2 py-0.5 text-[12px] font-bold text-agentSoft">
@@ -59,7 +52,7 @@ export const TopCaseBar: React.FC<TopCaseBarProps> = ({
               )}
             </>
           ) : (
-            <span className="text-[12px] text-faint">No active FIR case loaded</span>
+            <span className="text-[12px] text-faint">No active case</span>
           )}
         </div>
 

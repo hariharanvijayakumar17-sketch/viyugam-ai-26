@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { forensicApi } from "../api/client";
 import type { CandidateLead, ForensicCase } from "../types/forensic";
-import { ConfidenceMeter, SectionHeader, ToolChip } from "./agent/primitives";
+import { ConfidenceMeter, SectionHeader } from "./agent/primitives";
 
 interface EvidenceInspectorProps {
   activeCase: ForensicCase;
@@ -86,8 +86,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
       <div className="agent-card flex h-80 flex-col items-center justify-center gap-2 p-6 text-center">
         <FileSearch className="h-6 w-6 text-faint" />
         <p className="max-w-sm text-[12px] text-muted">
-          Select a candidate lead from the queue to inspect the raw uncropped frame, score
-          breakdown, and cryptographic digest.
+          Select a lead to inspect its frame, scores, and hash.
         </p>
       </div>
     );
@@ -178,7 +177,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
         <div className="flex flex-col gap-2.5 lg:col-span-4">
           {/* Suspect reference context card */}
           <div className="agent-inset p-2.5">
-            <SectionHeader icon={FileSearch} title="Suspect reference" />
+            <SectionHeader icon={FileSearch} title="Reference" />
             {refPhotoUrl ? (
               <img
                 src={refPhotoUrl}
@@ -245,7 +244,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
         <div className="flex items-start gap-2">
           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-info" />
           <div className="min-w-0 text-[11px]">
-            <div className="font-semibold text-ink">Clock calibration · bit-preserving</div>
+            <div className="font-semibold text-ink">Clock</div>
             <div className="font-forensic-mono truncate text-muted">
               OSD {lead.raw_osd_ts || "N/A"}
             </div>
@@ -264,7 +263,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
             <Fingerprint className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
             <div className="min-w-0 text-[11px]">
               <div className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
-                <span>Clip SHA-256</span>
+                <span>SHA-256</span>
                 <span className="agent-pill agent-pill-signal !py-0">verified</span>
               </div>
               <div
@@ -272,9 +271,6 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
                 title={lead.clip_sha256 || lead.raw_frame_sha256}
               >
                 {lead.clip_sha256 || lead.raw_frame_sha256}
-              </div>
-              <div className="mt-1 flex flex-wrap gap-1">
-                <ToolChip label="sha256-verify" detail="read-only" />
               </div>
             </div>
           </div>

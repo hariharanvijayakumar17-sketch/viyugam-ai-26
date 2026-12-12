@@ -77,7 +77,7 @@ export const AgentPromptBar: React.FC<AgentPromptBarProps> = ({
             onKeyDown={(e) => {
               if (e.key === "Enter" && command.trim()) runCommand(command);
             }}
-            placeholder="Type / command — accept · flag · reject · next · prev · boxes · export-pdf"
+            placeholder="/ command — accept · flag · reject · next · boxes · export"
             className="agent-input !py-2 pl-8 pr-9 text-[12px]"
             aria-label="Agent command bar"
           />
@@ -95,7 +95,7 @@ export const AgentPromptBar: React.FC<AgentPromptBarProps> = ({
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-ink/10 pt-2">
         <span className="px-1 text-[10px] font-bold uppercase tracking-widest text-faint">
-          Officer gate
+          Gate
         </span>
         <button
           type="button"

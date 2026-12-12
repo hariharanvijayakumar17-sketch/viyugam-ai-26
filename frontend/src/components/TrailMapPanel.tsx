@@ -90,7 +90,7 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
         <div className="flex items-center justify-between border-b border-ink/10 bg-ink/[0.03] px-3 py-2">
           <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">
             <Navigation className="h-3.5 w-3.5 text-agentSoft" />
-            <span>Offline corridor map · local tiles</span>
+            <span>Corridor map</span>
           </div>
           {gis && (
             <span className="font-forensic-mono text-[11px] text-faint">
@@ -105,7 +105,7 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
         <div className="rounded-lg border border-reject/30 bg-reject/10 p-2.5 text-[12px] text-reject">
           <div className="flex items-center gap-1.5 font-semibold">
             <AlertTriangle className="h-4 w-4" />
-            <span>Impossible-speed anomaly flagged</span>
+            <span>Impossible-speed anomaly</span>
           </div>
           {gis.anomaly_flags.map((f, i) => (
             <div key={i} className="font-forensic-mono mt-1 text-[11px]">
@@ -116,9 +116,9 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
       )}
 
       <div className="agent-card !shadow-none p-3">
-        <SectionHeader icon={Route} title="Calibrated IST timeline" />
+        <SectionHeader icon={Route} title="Timeline" />
         {!gis || gis.timeline_ist.length === 0 ? (
-          <div className="text-[12px] text-faint">No geospatial timeline nodes yet.</div>
+          <div className="text-[12px] text-faint">No nodes yet.</div>
         ) : (
           <ol className="space-y-2.5 border-l-2 border-agent/30 pl-3">
             {gis.timeline_ist.map((node, idx) => (

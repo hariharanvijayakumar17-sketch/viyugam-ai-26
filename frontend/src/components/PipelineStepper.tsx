@@ -70,19 +70,19 @@ export const PipelineStepper: React.FC<PipelineStepperProps> = ({ stages, overal
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-bold text-ink">
-            Agent Run · 8-Stage Forensic Pipeline{" "}
+            Agent Run{" "}
             <span className="font-forensic-mono font-medium text-faint">
               {done}/{stages.length} stages
             </span>
           </span>
           <span className="block truncate text-[11px] text-muted">
             {failed > 0
-              ? `${failed} stage${failed > 1 ? "s" : ""} failed — officer review required`
+              ? `${failed} failed — review needed`
               : running
               ? `Working · ${running.label}…`
               : overallStatus === "COMPLETED"
-              ? "Run complete — leads queued for officer gate"
-              : "Run status: " + (overallStatus || "UNKNOWN")}
+              ? "Complete"
+              : (overallStatus || "Unknown")}
           </span>
         </span>
         <span className="font-forensic-mono text-[11px] text-faint">
@@ -136,7 +136,7 @@ export const PipelineStepper: React.FC<PipelineStepperProps> = ({ stages, overal
         <div className="agent-fade-up space-y-2 border-t border-ink/10 p-3">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-faint">
             <ListTree className="h-3.5 w-3.5" />
-            <span>Thinking trace · expandable steps</span>
+            <span>Thinking trace</span>
           </div>
           {stages.map((st) => (
             <ThinkingTrace

@@ -303,7 +303,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
           </div>
         )}
 
-        <main className="grid flex-1 grid-cols-1 gap-3 p-3 xl:grid-cols-12">
+        <main className="grid flex-1 grid-cols-1 gap-4 p-4 xl:grid-cols-12">
           {/* Lead queue */}
           <section
             ref={leadsRef}
@@ -314,8 +314,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
             <div className="border-b border-ink/10 bg-ink/[0.03] px-3 py-2.5">
               <SectionHeader
                 icon={Layers}
-                title={`Lead queue · ${filteredLeads.length}/${leads.length}`}
-                action={<span className="agent-pill agent-pill-hold !py-0">gate 0.90</span>}
+                title={`Leads · ${filteredLeads.length}/${leads.length}`}
               />
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
@@ -323,7 +322,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                   type="text"
                   value={leadSearch}
                   onChange={(e) => setLeadSearch(e.target.value)}
-                  placeholder="Filter by camera, tracklet, plate…"
+                  placeholder="Search leads…"
                   className="agent-input !py-1.5 pl-8 text-[12px]"
                 />
               </div>
@@ -355,7 +354,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                   <EmptyState
                     icon={Layers}
                     title="No leads match"
-                    hint="Adjust the filter or search — or run the agent pipeline."
+                    hint="Adjust the filter or search."
                   />
                 </div>
               ) : (

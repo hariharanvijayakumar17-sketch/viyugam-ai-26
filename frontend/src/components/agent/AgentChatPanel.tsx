@@ -19,11 +19,9 @@ import type {
 import { ThinkingTrace, ToolChip } from "./primitives";
 
 /* ------------------------------------------------------------------ */
-/* Agent Chat — Beautiful UI chat + streaming + thinking + tool chips.  */
-/* A local advisory agent over live case data. 100% offline: every     */
-/* answer is computed from real ledger API calls (shown as tool chips) */
-/* with a streamed reply, reasoning trace, and follow-up suggestions.  */
-/* Advisory only — verdicts stay in the human approval dock.           */
+/* Agent Chat — chat + streaming + thinking + tool chips over live      */
+/* case data. 100% offline and advisory only: verdicts stay in the     */
+/* human approval dock.                                                */
 /* ------------------------------------------------------------------ */
 
 interface ToolCall {
@@ -125,7 +123,7 @@ function detectIntent(raw: string): Intent {
   return "help";
 }
 
-const fmtConf = (v: number) => v.toFixed(4);
+const fmtConf = (v: number) => v.toFixed(3);
 const fmtSec = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}s`;
 
 export const AgentChatPanel: React.FC<{
@@ -154,10 +152,7 @@ export const AgentChatPanel: React.FC<{
       {
         id: 0,
         role: "agent",
-        text:
-          `Briefed on ${activeCase.fir_number} — ${activeCase.title}.\n\n` +
-          `Ask me about leads, holds, drift, FASTag links, the GIS trail, or custody. ` +
-          `I reason over live ledger data only, and I'm advisory — rulings stay with you in the approval dock.`,
+        text: `Briefed on ${activeCase.fir_number}.\nAsk about leads, drift, plates, or custody — tap a suggestion to start.`,
         followUps: FOLLOW_UPS_HOME,
       },
     ]);
@@ -178,7 +173,7 @@ export const AgentChatPanel: React.FC<{
       setStreamingId(null);
       return;
     }
-    const id = window.setTimeout(() => setVisibleChars((c) => c + 4), 14);
+    const id = window.setTimeout(() => setVisibleChars((c) => c + 5), 12);
     return () => window.clearTimeout(id);
   }, [streamingId, visibleChars, messages]);
 
@@ -245,23 +240,21 @@ export const AgentChatPanel: React.FC<{
     const home = FOLLOW_UPS_HOME;
     switch (intent) {
       case "help": {
-        thinking.push("No case-data intent detected — answering from console capabilities.");
+        thinking.push("General question — answering from console capabilities.");
         return {
           text:
-            `Here's what I can do on ${activeCase.fir_number}:\n\n` +
-            `• "Summarize this case" — verdicts, holds, drift, custody status\n` +
-            `• "Which leads are held?" — every lead under the 0.90 gate\n` +
-            `• "Explain the drift" — per-camera DVR clock offsets\n` +
-            `• "Show FASTag links" — person→vehicle handoffs and plates\n` +
-            `• "Show the timeline" — calibrated IST trail and anomalies\n` +
-            `• "Audit status?" — hash-chain verification and recent rulings\n` +
-            `• "Lead CAM_03…" — deep-dive a camera, tracklet, or plate\n\n` +
-            `Try one, or tap a suggestion below.`,
+            `I can brief you on:\n` +
+            `• Case summary — verdicts, holds, drift, custody\n` +
+            `• Held leads under the 0.90 gate\n` +
+            `• DVR drift per camera\n` +
+            `• FASTag plates and handoffs\n` +
+            `• IST trail and anomalies\n` +
+            `• "Lead CAM_03…" for a deep-dive`,
           followUps: home,
         };
       }
       case "summary": {
-        thinking.push("Intent: case summary — pulling leads, drift, GIS, and audit in parallel.");
+        thinking.push("Summary — pulling leads, drift, GIS, audit in parallel.");
         const [leads, drift, gis, audit] = await Promise.all([
           getLeads(tools),
           getDrift(tools),
@@ -274,149 +267,109 @@ export const AgentChatPanel: React.FC<{
         const holds = leads.filter(
           (l) => l.gate_status === "HOLD_MANUAL_REVIEW" && l.officer_verdict === "PENDING"
         );
-        const avg = leads.length
-          ? leads.reduce((a, l) => a + l.fused_confidence, 0) / leads.length
-          : 0;
         const maxDrift = drift.reduce((a, r) => Math.max(a, Math.abs(r.estimated_offset_sec)), 0);
-        thinking.push(
-          `Aggregated ${leads.length} leads, ${drift.length} offsets, ${gis.summary.node_count} GIS nodes.`
-        );
         return {
           text:
-            `Case ${activeCase.fir_number} at a glance:\n\n` +
-            `• Leads: ${leads.length} total — ${acc} accepted, ${flg} flagged, ${rej} rejected, ` +
-            `${leads.length - acc - flg - rej} pending (avg fused ${fmtConf(avg)})\n` +
-            `• Officer gate: ${holds.length} lead${holds.length === 1 ? "" : "s"} held under 0.90 awaiting your ruling\n` +
-            `• Drift: max |offset| ${maxDrift.toFixed(1)}s across ${drift.length} cameras, bit-preserving sidecars\n` +
-            `• Trail: ${gis.summary.node_count} nodes · ${gis.summary.total_distance_km.toFixed(2)} km · ` +
-            `${gis.summary.anomaly_count} speed anomal${gis.summary.anomaly_count === 1 ? "y" : "ies"}\n` +
-            `• Custody: hash chain ${audit.verification.valid ? "VERIFIED" : "TAMPER MISMATCH"} ` +
-            `(${audit.verification.checked_count} entries)`,
+            `${activeCase.fir_number} — ${leads.length} leads: ` +
+            `${acc} accepted, ${flg} flagged, ${rej} rejected.\n` +
+            `${holds.length} held under 0.90 · max drift ${maxDrift.toFixed(1)}s · ` +
+            `${gis.summary.node_count} trail nodes · custody ` +
+            `${audit.verification.valid ? "verified" : "MISMATCH"} (${audit.verification.checked_count}).`,
           followUps: ["Which leads are held?", "Explain the drift", "Audit status?"],
         };
       }
       case "holds": {
-        thinking.push("Intent: held leads — filtering gate holds still pending a verdict.");
+        thinking.push("Held leads — filtering undecided gate holds.");
         const leads = await getLeads(tools);
         const holds = leads
           .filter((l) => l.gate_status === "HOLD_MANUAL_REVIEW" && l.officer_verdict === "PENDING")
           .sort((a, b) => b.fused_confidence - a.fused_confidence);
-        thinking.push(`${holds.length} undecided holds out of ${leads.length} leads.`);
         if (!holds.length)
           return {
-            text: `Clear board — no leads are currently held under the 0.90 gate. ${
-              leads.length ? "Every lead has either passed the gate or been ruled." : "No leads yet — run the agent pipeline first."
-            }`,
+            text: leads.length
+              ? `Clear — nothing is held under the gate.`
+              : `No leads yet — run the pipeline first.`,
             followUps: home,
           };
         const lines = holds
-          .slice(0, 8)
-          .map(
-            (l, i) =>
-              `${i + 1}. ${l.camera_id} · ${fmtConf(l.fused_confidence)} · face ${l.face_score.toFixed(3)} / body ${l.body_score.toFixed(3)} / text ${l.text_score.toFixed(3)}`
-          );
+          .slice(0, 6)
+          .map((l, i) => `${i + 1}. ${l.camera_id} · ${fmtConf(l.fused_confidence)}`);
         return {
           text:
-            `${holds.length} lead${holds.length === 1 ? "" : "s"} need${holds.length === 1 ? "s" : ""} your ruling (highest confidence first):\n\n` +
+            `${holds.length} awaiting your ruling:\n` +
             lines.join("\n") +
-            (holds.length > 8 ? `\n…plus ${holds.length - 8} more in the queue.` : "") +
-            `\n\nNavigate with J / K, inspect the raw frame, then A / F / R to rule.`,
+            (holds.length > 6 ? `\n…+${holds.length - 6} more in the queue.` : "") +
+            `\nJ / K to move, A / F / R to rule.`,
           followUps: [`Lead ${holds[0].camera_id}`, "Summarize this case", "Show FASTag links"],
         };
       }
       case "drift": {
-        thinking.push("Intent: drift report — reading clock calibration sidecars.");
+        thinking.push("Drift — reading clock sidecars.");
         const offsets = await getDrift(tools);
-        thinking.push(`${offsets.length} calibrated cameras.`);
         if (!offsets.length)
-          return {
-            text: `No DVR clock calibrations yet — they appear once the agent run completes Stage 6 (drift).`,
-            followUps: home,
-          };
+          return { text: `No calibrations yet — they appear after Stage 6 runs.`, followUps: home };
         const lines = offsets.map(
-          (r) =>
-            `• ${r.camera_id}: Δ ${fmtSec(r.estimated_offset_sec)} · MAE ${r.residual_mae_sec.toFixed(3)}s · ${r.inlier_pair_count} inliers · ${r.solver_method}`
+          (r) => `• ${r.camera_id}: Δ ${fmtSec(r.estimated_offset_sec)} · ${r.inlier_pair_count} inliers`
         );
         return {
-          text:
-            `DVR clock calibration (bit-preserving — raw bytes untouched):\n\n` +
-            lines.join("\n") +
-            `\n\nOffsets come from background plates matched against UTC FASTag anchors via RANSAC + Huber.`,
+          text: `DVR offsets (raw bytes untouched):\n` + lines.join("\n"),
           followUps: ["Show the timeline", "Show FASTag links", "Summarize this case"],
         };
       }
       case "plates": {
-        thinking.push("Intent: vehicle handoffs — joining leads to ANPR/FASTag links.");
+        thinking.push("Handoffs — joining leads to plates.");
         const leads = await getLeads(tools);
         const linked = leads.filter((l) => l.handoff);
-        thinking.push(`${linked.length} leads carry a vehicle handoff.`);
         if (!linked.length)
-          return {
-            text: `No person→vehicle handoffs on this case yet — no validated plates or FASTag joins. Check the Agent Run trace for Stage 5 (handoff).`,
-            followUps: home,
-          };
+          return { text: `No vehicle handoffs on this case yet.`, followUps: home };
         const lines = linked.map(
           (l) =>
-            `• ${l.camera_id}: ${l.handoff!.plate_validated} · conf ${l.handoff!.handoff_confidence.toFixed(3)} · ` +
-            `dwell→depart ${l.handoff!.dwell_to_departure_sec.toFixed(1)}s @ ${l.handoff!.fastag_plaza_name || "local ANPR"}${
-              l.handoff!.speed_anomaly_flag ? " · SPEED ANOMALY" : ""
+            `• ${l.camera_id}: ${l.handoff!.plate_validated} · ${l.handoff!.handoff_confidence.toFixed(2)}${
+              l.handoff!.speed_anomaly_flag ? " · SPEED ⚠" : ""
             }`
         );
         return {
-          text: `FASTag / ANPR handoffs:\n\n${lines.join("\n")}\n\nKinematics gate: dwell-to-departure ≤ 30.0 s with corridor speed bounds.`,
+          text: `FASTag / ANPR links:\n` + lines.join("\n"),
           followUps: ["Show the timeline", "Which leads are held?", "Summarize this case"],
         };
       }
       case "audit": {
-        thinking.push("Intent: custody status — verifying the hash chain and recent rulings.");
+        thinking.push("Custody — verifying the hash chain.");
         const audit = await getAudit(tools);
-        thinking.push(
-          `Chain ${audit.verification.valid ? "valid" : "INVALID"} across ${audit.verification.checked_count} entries.`
-        );
-        const recent = [...audit.events].slice(-5).reverse();
-        const lines = recent.map(
-          (e) => `• #${e.audit_id} ${e.action_type} — ${e.actor_badge_id} (${e.actor_role})`
-        );
+        const recent = [...audit.events].slice(-3).reverse();
+        const lines = recent.map((e) => `• #${e.audit_id} ${e.action_type} — ${e.actor_badge_id}`);
         return {
           text:
-            `Custody ledger: ${audit.verification.valid ? "VERIFIED ✓" : "TAMPER MISMATCH ✗"} — ` +
-            `${audit.verification.checked_count} hash-chained entries` +
-            (audit.verification.chain_head_hash
-              ? `, head ${audit.verification.chain_head_hash.slice(0, 12)}…` : "") +
-            (lines.length ? `\n\nLatest rulings:\n${lines.join("\n")}` : "\n\nNo rulings recorded yet."),
+            `Chain ${audit.verification.valid ? "verified ✓" : "MISMATCH ✗"} · ` +
+            `${audit.verification.checked_count} entries` +
+            (lines.length ? `\nLatest:\n${lines.join("\n")}` : `\nNo rulings yet.`),
           followUps: ["Summarize this case", "Which leads are held?", "Show the timeline"],
         };
       }
       case "gis": {
-        thinking.push("Intent: trail report — reading the calibrated IST timeline.");
+        thinking.push("Trail — reading the IST timeline.");
         const gis = await getGis(tools);
-        thinking.push(`${gis.summary.node_count} nodes, ${gis.anomaly_flags.length} anomalies.`);
         if (!gis.timeline_ist.length)
-          return {
-            text: `No geospatial timeline nodes yet — they appear once the agent run completes Stage 7 (GIS).`,
-            followUps: home,
-          };
+          return { text: `No trail nodes yet — they appear after Stage 7 runs.`, followUps: home };
         const lines = gis.timeline_ist
-          .slice(0, 10)
+          .slice(0, 6)
           .map(
             (n, i) =>
-              `${i + 1}. ${n.node_id} · IST ${n.calibrated_ist_ts} · Δ ${fmtSec(n.applied_offset_sec)}${
-                n.plate_validated ? ` · ${n.plate_validated}` : ""
-              }`
+              `${i + 1}. ${n.node_id} · ${n.calibrated_ist_ts}` +
+              `${n.plate_validated ? ` · ${n.plate_validated}` : ""}`
           );
-        const anoms = gis.anomaly_flags.map((f) => `⚠ ${f.leg}: ${f.implied_speed_kmh} km/h — ${f.reason}`);
+        const anoms = gis.anomaly_flags.map((f) => `⚠ ${f.leg}: ${f.implied_speed_kmh} km/h`);
         return {
           text:
-            `Calibrated IST trail (${gis.summary.total_distance_km.toFixed(2)} km, ` +
-            `${gis.summary.total_dwell_sec.toFixed(0)}s dwell):\n\n` +
+            `Trail — ${gis.summary.node_count} nodes · ${gis.summary.total_distance_km.toFixed(1)} km:\n` +
             lines.join("\n") +
-            (gis.timeline_ist.length > 10 ? `\n…plus ${gis.timeline_ist.length - 10} more nodes.` : "") +
-            (anoms.length ? `\n\n${anoms.join("\n")}` : "\n\nNo impossible-speed anomalies."),
+            (gis.timeline_ist.length > 6 ? `\n…+${gis.timeline_ist.length - 6} more.` : "") +
+            (anoms.length ? `\n${anoms.join("\n")}` : ""),
           followUps: ["Explain the drift", "Show FASTag links", "Summarize this case"],
         };
       }
       case "lead": {
-        thinking.push("Intent: lead deep-dive — searching cameras, tracklets, and plates.");
+        thinking.push("Lead lookup — matching camera / tracklet / plate.");
         const leads = await getLeads(tools);
         const q = query.toLowerCase();
         const camMatch = q.match(/cam[_\s-]?0?(\d+)/);
@@ -430,32 +383,23 @@ export const AgentChatPanel: React.FC<{
               q.includes(l.camera_id.toLowerCase())
           ) ||
           leads[0];
-        if (!hit)
-          return { text: `No leads on this case yet — run the agent pipeline first.`, followUps: home };
-        thinking.push(`Resolved to ${hit.camera_id} · ${hit.tracklet_id}.`);
+        if (!hit) return { text: `No leads on this case yet.`, followUps: home };
         return {
           text:
-            `${hit.camera_id} — ${hit.camera_name}\n\n` +
-            `• Fused ${fmtConf(hit.fused_confidence)} · gate ${hit.gate_status} · verdict ${hit.officer_verdict}\n` +
-            `• Face ${hit.face_score.toFixed(4)} · body ${hit.body_score.toFixed(4)} · text ${hit.text_score.toFixed(4)} · handoff ${hit.handoff_score.toFixed(4)}\n` +
-            `• Calibrated IST ${hit.calibrated_ist_ts || "pending"} · Δ ${fmtSec(hit.offset_applied_sec)}\n` +
-            `• SHA-256 ${(hit.clip_sha256 || hit.raw_frame_sha256 || "").slice(0, 24)}…\n` +
-            (hit.handoff
-              ? `• Vehicle: ${hit.handoff.plate_validated} @ ${hit.handoff.handoff_confidence.toFixed(3)}\n`
-              : "") +
-            (hit.officer_verdict === "PENDING"
-              ? `\nStill awaiting your ruling — open Evidence, inspect, then A / F / R.`
-              : `\nRuled ${hit.officer_verdict} by ${hit.adjudicated_by ?? "—"}.`),
+            `${hit.camera_id} — ${fmtConf(hit.fused_confidence)} · ${hit.officer_verdict}\n` +
+            `Face ${hit.face_score.toFixed(2)} · body ${hit.body_score.toFixed(2)} · text ${hit.text_score.toFixed(2)}\n` +
+            `IST ${hit.calibrated_ist_ts || "pending"} · Δ ${fmtSec(hit.offset_applied_sec)}` +
+            (hit.handoff ? `\n⛟ ${hit.handoff.plate_validated}` : "") +
+            (hit.officer_verdict === "PENDING" ? `\nAwaiting your ruling — A / F / R.` : ``),
           followUps: ["Which leads are held?", "Show FASTag links", "Summarize this case"],
         };
       }
       case "verdict": {
-        thinking.push("Verdict guidance requested — advisory only, no state changes from chat.");
+        thinking.push("Verdict guidance — advisory only, no state changes.");
         return {
           text:
-            `I stay advisory — rulings happen only in the approval dock so every verdict is deliberate and hash-chained.\n\n` +
-            `To rule: select a lead (J / K), inspect the raw frame + SHA-256 in Evidence, add a note, then Accept (A), Flag (F), or Reject (R). Leads under 0.90 fused confidence are held for mandatory review.\n\n` +
-            `Want me to queue up the holds first?`,
+            `I stay advisory — you rule in the approval dock.\n` +
+            `Pick a lead (J / K), inspect the frame, then A / F / R. Under-0.90 leads are always held for you.`,
           followUps: ["Which leads are held?", "Summarize this case"],
         };
       }
@@ -470,14 +414,14 @@ export const AgentChatPanel: React.FC<{
     setInput("");
     setBusy(true);
     const t0 = performance.now();
-    const thinking: string[] = [`Brief locked to ${activeCase.fir_number}.`];
+    const thinking: string[] = [`Locked to ${activeCase.fir_number}.`];
     const tools: ToolCall[] = [];
     try {
       const intent = detectIntent(text);
-      thinking.push(`Parsed intent: ${intent}.`);
+      thinking.push(`Intent: ${intent}.`);
       const { text: reply, followUps } = await compose(intent, text, thinking, tools);
       const elapsedSec = (performance.now() - t0) / 1000;
-      thinking.push(`Answer composed in ${elapsedSec.toFixed(1)}s from ${tools.length} tool call${tools.length === 1 ? "" : "s"}.`);
+      thinking.push(`${tools.length} tool call${tools.length === 1 ? "" : "s"} · ${elapsedSec.toFixed(1)}s.`);
       const agentMsg: ChatMessage = {
         id: idRef.current++,
         role: "agent",
@@ -494,7 +438,7 @@ export const AgentChatPanel: React.FC<{
       const agentMsg: ChatMessage = {
         id: idRef.current++,
         role: "agent",
-        text: `I couldn't reach the case ledger (${err instanceof Error ? err.message : "request failed"}). Your session may have expired — try again, or re-sign-in.`,
+        text: `Couldn't reach the ledger — try again or re-sign-in.`,
         thinking,
         tools,
         followUps: FOLLOW_UPS_HOME,
@@ -526,7 +470,7 @@ export const AgentChatPanel: React.FC<{
             )}
           </div>
           <div className="font-forensic-mono truncate text-[10px] text-faint">
-            @{activeCase.fir_number} · offline · ledger only
+            @{activeCase.fir_number} · offline
           </div>
         </div>
         <button
@@ -568,7 +512,7 @@ export const AgentChatPanel: React.FC<{
                 {m.thinking && m.thinking.length > 0 && (
                   <div className="mb-2">
                     <ThinkingTrace
-                      title="Reasoning trace"
+                      title="Reasoning"
                       subtitle={`${m.thinking.length} steps`}
                       status={isStreaming ? "RUNNING" : "COMPLETED"}
                     >
@@ -635,7 +579,7 @@ export const AgentChatPanel: React.FC<{
               onKeyDown={(e) => {
                 if (e.key === "Enter" && input.trim()) send(input);
               }}
-              placeholder="Ask about leads, drift, plates, custody… (/help)"
+              placeholder="Ask about leads, drift, plates…"
               className="agent-input pr-9 text-[12px]"
               aria-label="Ask the case agent"
             />
@@ -652,7 +596,7 @@ export const AgentChatPanel: React.FC<{
           </button>
         </div>
         <div className="mt-1.5 px-1 text-[10px] text-faint">
-          Advisory only — verdicts stay in the approval dock · offline · no cloud egress
+          Advisory only — you rule in the approval dock
         </div>
       </div>
     </div>

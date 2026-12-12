@@ -185,7 +185,7 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
           </table>
           {events.length === 0 && (
             <div className="px-3 py-4 text-[12px] text-faint">
-              No audit events recorded for this case yet.
+              No audit events yet.
             </div>
           )}
         </div>

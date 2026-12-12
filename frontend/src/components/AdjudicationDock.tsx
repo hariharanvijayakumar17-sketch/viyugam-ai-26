@@ -13,9 +13,8 @@ interface AdjudicationDockProps {
 }
 
 /**
- * Officer Approval Card: the agent proposes a recommendation with a
- * confidence meter, but nothing is final until the human-in-the-loop
- * verdict — recorded in the append-only audit chain.
+ * Officer Approval Card: the agent proposes, you rule. The verdict and note
+ * are hash-chained into the custody ledger.
  */
 export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
   lead,
@@ -32,9 +31,9 @@ export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
   const recommendsAccept = lead.fused_confidence >= 0.9;
 
   return (
-    <div className="agent-card agent-fade-up p-3.5">
+    <div className="agent-card agent-fade-up p-4">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="agent-section-title">Officer approval · human-in-the-loop</h3>
+        <h3 className="agent-section-title">Your ruling</h3>
         <span
           className={`agent-pill ${
             lead.officer_verdict === "PENDING" ? "agent-pill-hold" : "agent-pill-signal"
@@ -54,18 +53,10 @@ export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[12px] font-semibold text-ink">
-              {recommendsAccept
-                ? "Agent recommends ACCEPT — high fused confidence"
-                : "Agent requests MANUAL REVIEW — below 0.90 gate"}
+              {recommendsAccept ? "Agent: accept" : "Agent: needs your review"}
             </div>
             <div className="mt-1.5">
               <ConfidenceMeter value={lead.fused_confidence} threshold={0.9} />
-            </div>
-            <div className="font-forensic-mono mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-faint">
-              <span>face {lead.face_score.toFixed(3)}</span>
-              <span>body {lead.body_score.toFixed(3)}</span>
-              <span>text {lead.text_score.toFixed(3)}</span>
-              <span>handoff {lead.handoff_score.toFixed(3)}</span>
             </div>
           </div>
         </div>
@@ -74,17 +65,14 @@ export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
       {isHeld && (
         <div className="mb-2.5 flex items-start gap-2 rounded-lg border border-hold/30 bg-hold/10 px-3 py-2 text-[12px] text-hold">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            Mandatory officer gate: inspect the raw uncropped frame and SHA-256 digest before
-            ruling. Your verdict and note are hash-chained into the custody ledger.
-          </span>
+          <span>Under the 0.90 gate — check the frame and hash before ruling.</span>
         </div>
       )}
 
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end">
         <div className="flex-1">
           <label htmlFor="officer-reason-note" className="agent-label">
-            Adjudication note · written to audit chain
+            Note · saved to audit log
           </label>
           <input
             id="officer-reason-note"
@@ -92,7 +80,7 @@ export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
             disabled={isReadOnly || submitting}
             value={reasonNote}
             onChange={(e) => onReasonNoteChange(e.target.value)}
-            placeholder="e.g. Confirmed navy jacket & ochre scarf against raw frame"
+            placeholder="Why this ruling?"
             className="agent-input"
           />
         </div>
@@ -135,10 +123,10 @@ export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
         <span>
           {lead.adjudicated_by
             ? `Ruled by ${lead.adjudicated_by} · ${lead.adjudicated_at ?? ""}`
-            : "No ruling recorded yet"}
+            : "No ruling yet"}
         </span>
         <span>
-          <kbd className="agent-kbd">J</kbd> next · <kbd className="agent-kbd">K</kbd> prev ·{" "}
+          <kbd className="agent-kbd">J</kbd> <kbd className="agent-kbd">K</kbd> lead ·{" "}
           <kbd className="agent-kbd">B</kbd> boxes
         </span>
       </div>

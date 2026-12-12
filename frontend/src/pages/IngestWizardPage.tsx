@@ -108,8 +108,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
             Mission launch
           </h1>
           <p className="mt-0.5 text-[12px] text-muted">
-            Brief the agent with a bilingual query and one reference photo — evidence stays
-            read-only, every step is traced.
+            Brief the agent — evidence stays read-only.
           </p>
         </div>
 
@@ -133,15 +132,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
                   Zero-real-data corridor · +862.0s drift test pack
                 </h2>
               </div>
-              <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-muted">
-                Loads 4 watermarked synthetic DVR clips, 1 reference image, Tamil + English
-                queries, plate{" "}
-                <span className="font-forensic-mono font-semibold text-ink">
-                  TN 45 BX 7821
-                </span>
-                , and offline ANPR/FASTag CSVs — then runs the full 8-stage agent pipeline in
-                one click.
-              </p>
+              <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-muted">4 watermarked clips · bilingual queries · <span className="font-forensic-mono font-semibold text-ink">TN 45 BX 7821</span> · ANPR/FASTag CSVs — full 8-stage run in one click.</p>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 <ToolChip label="4 clips" detail="watermarked" />
                 <ToolChip label="ta→en" detail="offline NMT" />
@@ -242,7 +233,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
 
             <div>
               <label className="agent-label" htmlFor="photo">
-                Suspect reference photo · local read-only path
+                Reference photo · local path
               </label>
               <input
                 id="photo"
@@ -267,7 +258,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
           <div className="agent-card agent-fade-up p-4 lg:col-span-5">
             <SectionHeader
               icon={FileText}
-              title={`Authorized FIR ledger · ${cases.length}`}
+              title={`FIR cases · ${cases.length}`}
             />
             {cases.length === 0 ? (
               <div className="agent-inset flex items-center gap-2 p-3 text-[12px] text-muted">

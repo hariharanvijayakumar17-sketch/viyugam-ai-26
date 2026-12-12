@@ -19,22 +19,22 @@ const AGENT_HIGHLIGHTS = [
   {
     icon: ScanSearch,
     title: "Agentic 8-stage pipeline",
-    body: "Ingest → detect → track → Re-ID → handoff → drift → GIS → dossier, with a thinking trace at every step.",
+    body: "8 stages from ingest to dossier, each with a thinking trace.",
   },
   {
     icon: Fingerprint,
     title: "Human-in-the-loop gate",
-    body: "Every lead under 0.90 fused confidence is held for officer ruling — nothing ships without you.",
+    body: "Leads under 0.90 wait for your ruling.",
   },
   {
     icon: GitBranch,
     title: "Hash-chained custody",
-    body: "RFC 6962 Merkle roots and an append-only audit chain keep evidence court-ready.",
+    body: "Merkle roots + a hash-chained audit log.",
   },
   {
     icon: Map,
     title: "Offline GIS + IST timeline",
-    body: "Local tiles only. DVR drift calibrated bit-preservingly against FASTag anchors.",
+    body: "Local tiles; drift fixed against FASTag anchors.",
   },
 ];
 
@@ -128,7 +128,7 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
                   FIR-locked sign-in
                 </h1>
                 <p className="text-[12px] text-muted">
-                  Offline session · token held in memory only
+                  Offline · token never stored
                 </p>
               </div>
             </div>
@@ -168,7 +168,7 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
 
               <div>
                 <label htmlFor="fir" className="agent-label">
-                  FIR lock · optional for supervisor
+                  FIR lock (optional)
                 </label>
                 <input
                   id="fir"
@@ -192,9 +192,8 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
             </form>
 
             <div className="mt-4 rounded-lg border border-ink/10 bg-ink/[0.05] p-3 text-[11px] leading-relaxed text-faint">
-              <span className="font-semibold text-muted">Access is provisioned by your workstation administrator.</span>{" "}
-              Officer, supervisor, and read-only auditor roles are FIR-scoped — credentials are
-              never displayed or stored in the browser.
+              <span className="font-semibold text-muted">Access is provisioned by your administrator.</span>{" "}
+              Credentials are never stored in the browser.
             </div>
           </div>
         </div>

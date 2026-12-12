@@ -13,7 +13,7 @@ export const DriftAnnexureView: React.FC<DriftAnnexureViewProps> = ({ clockOffse
       <EmptyState
         icon={Clock3}
         title="No clock calibrations yet"
-        hint="DVR drift sidecars appear here once the agent run completes Stage 6."
+        hint="Appear after Stage 6 (drift) runs."
       />
     );
   }
@@ -23,8 +23,7 @@ export const DriftAnnexureView: React.FC<DriftAnnexureViewProps> = ({ clockOffse
       <div className="flex items-start gap-2 rounded-lg border border-signal/30 bg-signal/10 px-3 py-2 text-[11px] text-signal">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          Bit-preserving NTP-less calibration — offsets live in HMAC-SHA256 signed sidecars; raw
-          seized DVR bitstreams are never touched.
+          Bit-preserving — raw DVR bytes untouched.
         </span>
       </div>
 
