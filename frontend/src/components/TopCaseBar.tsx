@@ -24,7 +24,7 @@ export const TopCaseBar: React.FC<TopCaseBarProps> = ({
   const isSynthetic = Boolean(activeCase?.is_synthetic_demo);
 
   return (
-    <header className="border-b border-white/10 bg-panel/70 backdrop-blur">
+    <header className="border-b border-ink/10 bg-card/70 backdrop-blur">
       {isSynthetic && (
         <div className="flex items-center justify-center gap-2 border-b border-hold/25 bg-hold/10 px-4 py-1 text-[11px] font-semibold text-hold">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -46,12 +46,12 @@ export const TopCaseBar: React.FC<TopCaseBarProps> = ({
               <span className="font-forensic-mono rounded-md border border-agent/40 bg-agent/10 px-2 py-0.5 text-[12px] font-bold text-agentSoft">
                 {activeCase.fir_number}
               </span>
-              <span className="hidden truncate text-[12px] text-ink1 md:inline">
+              <span className="hidden truncate text-[12px] text-muted md:inline">
                 {activeCase.title} · {activeCase.police_station}
               </span>
               {merkleRoot && (
                 <span
-                  className="font-forensic-mono hidden rounded-md border border-white/10 bg-black/40 px-2 py-0.5 text-[11px] text-ink2 xl:inline-block"
+                  className="font-forensic-mono hidden rounded-md border border-ink/10 bg-ink/[0.06] px-2 py-0.5 text-[11px] text-faint xl:inline-block"
                   title={`RFC 6962 case Merkle root: ${merkleRoot}`}
                 >
                   ⬡ {merkleRoot.slice(0, 12)}…{merkleRoot.slice(-6)}
@@ -59,12 +59,12 @@ export const TopCaseBar: React.FC<TopCaseBarProps> = ({
               )}
             </>
           ) : (
-            <span className="text-[12px] text-ink2">No active FIR case loaded</span>
+            <span className="text-[12px] text-faint">No active FIR case loaded</span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-forensic-mono hidden text-[11px] text-ink2 lg:inline">
+          <span className="font-forensic-mono hidden text-[11px] text-faint lg:inline">
             {officer.badge_id} · {officer.role}
           </span>
           {activeCase && officer.role !== "AUDITOR" && (

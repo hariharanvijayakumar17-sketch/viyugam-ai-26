@@ -63,19 +63,19 @@ export const PipelineStepper: React.FC<PipelineStepperProps> = ({ stages, overal
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full flex-wrap items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-white/[0.02]"
+        className="flex w-full flex-wrap items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-ink/[0.03]"
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-agent/50 bg-agent/15">
           <Bot className="h-4 w-4 text-agentSoft" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[12px] font-bold text-ink0">
+          <span className="block text-[12px] font-bold text-ink">
             Agent Run · 8-Stage Forensic Pipeline{" "}
-            <span className="font-forensic-mono font-medium text-ink2">
+            <span className="font-forensic-mono font-medium text-faint">
               {done}/{stages.length} stages
             </span>
           </span>
-          <span className="block truncate text-[11px] text-ink1">
+          <span className="block truncate text-[11px] text-muted">
             {failed > 0
               ? `${failed} stage${failed > 1 ? "s" : ""} failed — officer review required`
               : running
@@ -85,20 +85,20 @@ export const PipelineStepper: React.FC<PipelineStepperProps> = ({ stages, overal
               : "Run status: " + (overallStatus || "UNKNOWN")}
           </span>
         </span>
-        <span className="font-forensic-mono text-[11px] text-ink2">
+        <span className="font-forensic-mono text-[11px] text-faint">
           {(totalMs / 1000).toFixed(1)}s
         </span>
         <span className="hidden w-36 sm:block" title="Stage completion">
           <ConfidenceMeter value={stages.length ? done / stages.length : 0} threshold={1} showValue={false} />
         </span>
         <ChevronDown
-          className={`h-4 w-4 text-ink2 transition-transform ${expanded ? "rotate-180" : ""}`}
+          className={`h-4 w-4 text-faint transition-transform ${expanded ? "rotate-180" : ""}`}
         />
       </button>
 
       {/* Collapsed task-row strip */}
       {!expanded && (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-t border-white/10 px-3.5 py-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto border-t border-ink/10 px-3.5 py-2">
           {stages.map((st) => (
             <span
               key={st.stage_num}
@@ -110,7 +110,7 @@ export const PipelineStepper: React.FC<PipelineStepperProps> = ({ stages, overal
                   ? "border-reject/30 bg-reject/10 text-reject"
                   : st.status === "RUNNING"
                   ? "border-agent/40 bg-agent/10 text-agentSoft"
-                  : "border-white/10 bg-black/30 text-ink2"
+                  : "border-ink/10 bg-ink/[0.05] text-faint"
               }`}
             >
               <StatusDot
@@ -133,8 +133,8 @@ export const PipelineStepper: React.FC<PipelineStepperProps> = ({ stages, overal
 
       {/* Expanded thinking traces */}
       {expanded && (
-        <div className="agent-fade-up space-y-2 border-t border-white/10 p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-ink2">
+        <div className="agent-fade-up space-y-2 border-t border-ink/10 p-3">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-faint">
             <ListTree className="h-3.5 w-3.5" />
             <span>Thinking trace · expandable steps</span>
           </div>
@@ -163,7 +163,7 @@ export const PipelineStepper: React.FC<PipelineStepperProps> = ({ stages, overal
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Wrench className="h-3 w-3 text-ink2" />
+                  <Wrench className="h-3 w-3 text-faint" />
                   {(STAGE_TOOLS[st.stage_num] ?? []).map((t) => (
                     <ToolChip key={t.label} label={t.label} detail={t.detail} />
                   ))}

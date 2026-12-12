@@ -84,8 +84,8 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
   if (!lead) {
     return (
       <div className="agent-card flex h-80 flex-col items-center justify-center gap-2 p-6 text-center">
-        <FileSearch className="h-6 w-6 text-ink2" />
-        <p className="max-w-sm text-[12px] text-ink1">
+        <FileSearch className="h-6 w-6 text-faint" />
+        <p className="max-w-sm text-[12px] text-muted">
           Select a candidate lead from the queue to inspect the raw uncropped frame, score
           breakdown, and cryptographic digest.
         </p>
@@ -106,12 +106,12 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
   return (
     <div className="agent-card overflow-hidden">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/20 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 bg-ink/[0.03] px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="font-forensic-mono text-[12px] font-bold text-ink0">
+          <span className="font-forensic-mono text-[12px] font-bold text-ink">
             {lead.camera_id}
           </span>
-          <span className="truncate text-[12px] text-ink1">{lead.camera_name}</span>
+          <span className="truncate text-[12px] text-muted">{lead.camera_name}</span>
           <span className={`agent-pill ${showBoundingBoxes ? "agent-pill-agent" : ""}`}>
             <ScanSearch className="h-3 w-3" />
             {showBoundingBoxes ? "Overlay · boxes on" : "Raw uncropped frame"}
@@ -168,7 +168,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
                 className="max-h-[340px] w-auto rounded-md object-contain transition-transform duration-150"
               />
             ) : (
-              <span className="flex items-center gap-2 text-[12px] text-ink2">
+              <span className="flex items-center gap-2 text-[12px] text-faint">
                 Loading raw frame<span className="agent-caret" />
               </span>
             )}
@@ -183,15 +183,15 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
               <img
                 src={refPhotoUrl}
                 alt="Suspect reference"
-                className="mx-auto max-h-[150px] w-auto rounded-md border border-white/10 object-contain"
+                className="mx-auto max-h-[150px] w-auto rounded-md border border-ink/10 object-contain"
               />
             ) : (
-              <div className="flex h-24 items-center justify-center text-[11px] text-ink2">
+              <div className="flex h-24 items-center justify-center text-[11px] text-faint">
                 No reference photo
               </div>
             )}
             <div
-              className="font-forensic-mono mt-1.5 truncate text-center text-[10px] text-ink2"
+              className="font-forensic-mono mt-1.5 truncate text-center text-[10px] text-faint"
               title={activeCase.suspect_photo_sha256}
             >
               sha256 {activeCase.suspect_photo_sha256?.slice(0, 20) ?? "—"}…
@@ -203,34 +203,34 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
             <SectionHeader icon={ScanSearch} title="Fusion trace" />
             <dl className="space-y-1.5 text-[12px]">
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-ink1">ArcFace · face</dt>
-                <dd className="font-forensic-mono font-semibold text-ink0">
+                <dt className="text-muted">ArcFace · face</dt>
+                <dd className="font-forensic-mono font-semibold text-ink">
                   {lead.face_score.toFixed(4)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-ink1">OpenCLIP · body</dt>
-                <dd className="font-forensic-mono font-semibold text-ink0">
+                <dt className="text-muted">OpenCLIP · body</dt>
+                <dd className="font-forensic-mono font-semibold text-ink">
                   {lead.body_score.toFixed(4)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-ink1">Tamil→EN · text</dt>
-                <dd className="font-forensic-mono font-semibold text-ink0">
+                <dt className="text-muted">Tamil→EN · text</dt>
+                <dd className="font-forensic-mono font-semibold text-ink">
                   {lead.text_score.toFixed(4)}
                 </dd>
               </div>
               {lead.handoff && (
-                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-1.5">
-                  <dt className="text-ink1">Vehicle handoff</dt>
+                <div className="flex items-center justify-between gap-2 border-t border-ink/10 pt-1.5">
+                  <dt className="text-muted">Vehicle handoff</dt>
                   <dd className="font-forensic-mono font-semibold text-agentSoft">
                     {lead.handoff.handoff_confidence.toFixed(3)} · {lead.handoff.plate_validated}
                   </dd>
                 </div>
               )}
-              <div className="border-t border-white/10 pt-1.5">
+              <div className="border-t border-ink/10 pt-1.5">
                 <div className="mb-1 flex items-center justify-between">
-                  <dt className="font-semibold text-ink0">Fused</dt>
+                  <dt className="font-semibold text-ink">Fused</dt>
                   <span className="agent-pill agent-pill-agent !py-0.5">gate 0.90</span>
                 </div>
                 <ConfidenceMeter value={lead.fused_confidence} threshold={0.9} />
@@ -241,15 +241,15 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
       </div>
 
       {/* Clock + hash strip */}
-      <div className="grid grid-cols-1 gap-2 border-t border-white/10 bg-black/20 px-3 py-2.5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 border-t border-ink/10 bg-ink/[0.03] px-3 py-2.5 md:grid-cols-2">
         <div className="flex items-start gap-2">
           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-info" />
           <div className="min-w-0 text-[11px]">
-            <div className="font-semibold text-ink0">Clock calibration · bit-preserving</div>
-            <div className="font-forensic-mono truncate text-ink1">
+            <div className="font-semibold text-ink">Clock calibration · bit-preserving</div>
+            <div className="font-forensic-mono truncate text-muted">
               OSD {lead.raw_osd_ts || "N/A"}
             </div>
-            <div className="font-forensic-mono text-ink0">
+            <div className="font-forensic-mono text-ink">
               IST {lead.calibrated_ist_ts || "pending"}{" "}
               <span className="agent-pill agent-pill-hold ml-1 !py-0">
                 Δ {driftSign}
@@ -263,12 +263,12 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
           <div className="flex min-w-0 items-start gap-2">
             <Fingerprint className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
             <div className="min-w-0 text-[11px]">
-              <div className="flex flex-wrap items-center gap-1.5 font-semibold text-ink0">
+              <div className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
                 <span>Clip SHA-256</span>
                 <span className="agent-pill agent-pill-signal !py-0">verified</span>
               </div>
               <div
-                className="font-forensic-mono truncate text-ink1"
+                className="font-forensic-mono truncate text-muted"
                 title={lead.clip_sha256 || lead.raw_frame_sha256}
               >
                 {lead.clip_sha256 || lead.raw_frame_sha256}

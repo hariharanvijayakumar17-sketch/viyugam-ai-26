@@ -53,7 +53,7 @@ export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-hold" />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-semibold text-ink0">
+            <div className="text-[12px] font-semibold text-ink">
               {recommendsAccept
                 ? "Agent recommends ACCEPT — high fused confidence"
                 : "Agent requests MANUAL REVIEW — below 0.90 gate"}
@@ -61,7 +61,7 @@ export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
             <div className="mt-1.5">
               <ConfidenceMeter value={lead.fused_confidence} threshold={0.9} />
             </div>
-            <div className="font-forensic-mono mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-ink2">
+            <div className="font-forensic-mono mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-faint">
               <span>face {lead.face_score.toFixed(3)}</span>
               <span>body {lead.body_score.toFixed(3)}</span>
               <span>text {lead.text_score.toFixed(3)}</span>
@@ -131,7 +131,7 @@ export const AdjudicationDock: React.FC<AdjudicationDockProps> = ({
         </div>
       </div>
 
-      <div className="font-forensic-mono mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-[10px] text-ink2">
+      <div className="font-forensic-mono mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2 text-[10px] text-faint">
         <span>
           {lead.adjudicated_by
             ? `Ruled by ${lead.adjudicated_by} · ${lead.adjudicated_at ?? ""}`

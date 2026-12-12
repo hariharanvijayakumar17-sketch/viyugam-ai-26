@@ -17,6 +17,7 @@ VIYUGAM AI is an autonomous forensic agent purpose-built for Indian law enforcem
 | **Recommendation cards** | Fused-confidence meter per lead with an explicit accept / manual-review proposal |
 | **Approval cards** | Nothing under the 0.90 gate is final until a human rules — Accept / Flag / Reject |
 | **Command bar** | `/accept`, `/flag`, `/reject`, `/next`, `/boxes`, `/export-pdf` + full keyboard workflow |
+| **Agent chat** | Ask about leads, holds, drift, FASTag links, trail, custody — streamed answers with reasoning traces and tool calls, computed offline from live case data |
 | **Custody ledger** | RFC 6962 Merkle roots + append-only hash-chained audit log, verified on every read |
 
 ---

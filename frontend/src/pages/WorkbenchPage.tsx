@@ -21,6 +21,7 @@ import { DriftAnnexureView } from "../components/DriftAnnexureView";
 import { CustodyAuditTable } from "../components/CustodyAuditTable";
 import { AgentSidebar, type WorkbenchView } from "../components/agent/AgentSidebar";
 import { AgentPromptBar } from "../components/agent/AgentPromptBar";
+import { AgentChatPanel } from "../components/agent/AgentChatPanel";
 import {
   AgentLoader,
   ConfidenceMeter,
@@ -74,6 +75,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [hardwareTier, setHardwareTier] = useState<string>("");
   const [currentView, setCurrentView] = useState<WorkbenchView | "launch">("leads");
+  const [chatOpen, setChatOpen] = useState(false);
   const [flashTarget, setFlashTarget] = useState<string | null>(null);
   const flashTimer = useRef<number | null>(null);
 
@@ -222,6 +224,11 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
       onBackToIngest();
       return;
     }
+    if (view === "chat") {
+      setCurrentView("chat");
+      setChatOpen(true);
+      return;
+    }
     setCurrentView(view);
     if (view === "gis" || view === "drift" || view === "custody") setRightTab(view);
     const flashKey = view === "gis" || view === "drift" || view === "custody" ? "intel" : view;
@@ -263,7 +270,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
   }, [leads]);
 
   return (
-    <div className="flex min-h-screen bg-abyss">
+    <div className="flex min-h-screen bg-paper">
       <div className="sticky top-0 hidden h-screen md:block">
         <AgentSidebar
           officer={officer}
@@ -301,17 +308,17 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
           <section
             ref={leadsRef}
             className={`agent-card flex scroll-mt-3 flex-col overflow-hidden transition-shadow duration-300 xl:col-span-3 ${
-              flashTarget === "leads" ? "ring-2 ring-agent/70 ring-offset-2 ring-offset-abyss" : ""
+              flashTarget === "leads" ? "ring-2 ring-agent/70 ring-offset-2 ring-offset-paper" : ""
             }`}
           >
-            <div className="border-b border-white/10 bg-black/20 px-3 py-2.5">
+            <div className="border-b border-ink/10 bg-ink/[0.03] px-3 py-2.5">
               <SectionHeader
                 icon={Layers}
                 title={`Lead queue · ${filteredLeads.length}/${leads.length}`}
                 action={<span className="agent-pill agent-pill-hold !py-0">gate 0.90</span>}
               />
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink2" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
                 <input
                   type="text"
                   value={leadSearch}
@@ -328,8 +335,8 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                     onClick={() => setLeadFilter(f)}
                     className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
                       leadFilter === f
-                        ? "border-agent/50 bg-agent/15 text-ink0"
-                        : "border-white/10 text-ink2 hover:text-ink0"
+                        ? "border-agent/50 bg-agent/15 text-ink"
+                        : "border-ink/10 text-faint hover:text-ink"
                     }`}
                   >
                     {f} {counts[f]}
@@ -338,7 +345,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
               </div>
             </div>
 
-            <div className="max-h-[560px] flex-1 divide-y divide-white/5 overflow-y-auto">
+            <div className="max-h-[560px] flex-1 divide-y divide-ink/5 overflow-y-auto">
               {booting ? (
                 <div className="p-3">
                   <AgentLoader label="Agent loading workspace" />
@@ -362,11 +369,11 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                       className={`w-full p-3 text-left transition-colors ${
                         selected
                           ? "border-l-2 border-l-agent bg-agent/10"
-                          : "border-l-2 border-l-transparent hover:bg-white/[0.03]"
+                          : "border-l-2 border-l-transparent hover:bg-ink/[0.04]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-forensic-mono text-[12px] font-bold text-ink0">
+                        <span className="font-forensic-mono text-[12px] font-bold text-ink">
                           {ld.camera_id}
                         </span>
                         <VerdictPill verdict={ld.officer_verdict} gateStatus={ld.gate_status} />
@@ -374,7 +381,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                       <div className="mt-1.5">
                         <ConfidenceMeter value={ld.fused_confidence} threshold={0.9} />
                       </div>
-                      <div className="font-forensic-mono mt-1 flex items-center justify-between text-[10px] text-ink2">
+                      <div className="font-forensic-mono mt-1 flex items-center justify-between text-[10px] text-faint">
                         <span className="truncate">{ld.tracklet_id}</span>
                         <span>
                           Δ {ld.offset_applied_sec >= 0 ? "+" : ""}
@@ -415,7 +422,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
           <section
             ref={intelRef}
             className={`scroll-mt-3 rounded-xl transition-shadow duration-300 xl:col-span-4 ${
-              flashTarget === "intel" ? "ring-2 ring-agent/70 ring-offset-2 ring-offset-abyss" : ""
+              flashTarget === "intel" ? "ring-2 ring-agent/70 ring-offset-2 ring-offset-paper" : ""
             }`}
           >
             <Tabs.Root value={rightTab} onValueChange={setRightTab} className="flex flex-col gap-2">
@@ -428,7 +435,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                   <Tabs.Trigger
                     key={t.v}
                     value={t.v}
-                    className="rounded-lg px-2 py-1.5 text-[12px] font-semibold text-ink2 data-[state=active]:bg-agent/20 data-[state=active]:text-ink0"
+                    className="rounded-lg px-2 py-1.5 text-[12px] font-semibold text-faint data-[state=active]:bg-agent/20 data-[state=active]:text-ink"
                   >
                     {t.label}
                   </Tabs.Trigger>
@@ -468,6 +475,28 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
           />
         </div>
       </div>
+
+      {/* Agent Chat slide-over */}
+      {chatOpen && (
+        <div className="fixed inset-0 z-50" role="dialog" aria-label="Agent chat">
+          <div
+            className="absolute inset-0 bg-ink/30"
+            onClick={() => {
+              setChatOpen(false);
+              setCurrentView("leads");
+            }}
+          />
+          <div className="agent-slide-in absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-ink/10 bg-paper shadow-agent">
+            <AgentChatPanel
+              activeCase={activeCase}
+              onClose={() => {
+                setChatOpen(false);
+                setCurrentView("leads");
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

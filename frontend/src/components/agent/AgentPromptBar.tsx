@@ -81,7 +81,7 @@ export const AgentPromptBar: React.FC<AgentPromptBarProps> = ({
             className="agent-input !py-2 pl-8 pr-9 text-[12px]"
             aria-label="Agent command bar"
           />
-          <CornerDownLeft className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink2" />
+          <CornerDownLeft className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
         </div>
 
         <span className="agent-pill" title="Local inference engine tier">
@@ -89,12 +89,12 @@ export const AgentPromptBar: React.FC<AgentPromptBarProps> = ({
           <span className="font-forensic-mono text-[10px]">
             {hardwareTier ?? "OFFLINE ENGINE"}
           </span>
-          <ChevronDown className="h-3 w-3 text-ink2" />
+          <ChevronDown className="h-3 w-3 text-faint" />
         </span>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
-        <span className="px-1 text-[10px] font-bold uppercase tracking-widest text-ink2">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-ink/10 pt-2">
+        <span className="px-1 text-[10px] font-bold uppercase tracking-widest text-faint">
           Officer gate
         </span>
         <button
@@ -130,7 +130,7 @@ export const AgentPromptBar: React.FC<AgentPromptBarProps> = ({
           <span>Reject</span>
           <kbd className="agent-kbd">R</kbd>
         </button>
-        <span className="mx-1 h-4 w-px bg-white/10" />
+        <span className="mx-1 h-4 w-px bg-ink/10" />
         <button type="button" onClick={onPrevLead} className="agent-btn-ghost !py-1.5" title="Previous lead (K)">
           <SkipBack className="h-3.5 w-3.5" />
           <kbd className="agent-kbd">K</kbd>
@@ -143,7 +143,7 @@ export const AgentPromptBar: React.FC<AgentPromptBarProps> = ({
           <Frame className="h-3.5 w-3.5" />
           <kbd className="agent-kbd">B</kbd>
         </button>
-        <span className="mx-1 h-4 w-px bg-white/10" />
+        <span className="mx-1 h-4 w-px bg-ink/10" />
         <button type="button" onClick={onExportPdf} className="agent-btn-ghost !py-1.5" title="Export dossier PDF">
           <Download className="h-3.5 w-3.5" />
           <span>PDF</span>

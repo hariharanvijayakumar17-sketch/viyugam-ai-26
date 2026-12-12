@@ -23,14 +23,14 @@ export const StatusDot: React.FC<{ status: AgentStatus; pulse?: boolean }> = ({
 }) => {
   const color =
     status === "COMPLETED"
-      ? "#3CE6C3"
+      ? "#0E9F6E"
       : status === "RUNNING"
-      ? "#7C8CFF"
+      ? "#574FE2"
       : status === "FAILED"
-      ? "#FB6F6F"
+      ? "#DC2626"
       : status === "HOLD"
-      ? "#F5B544"
-      : "#5F6B8C";
+      ? "#D97706"
+      : "#9AA2B1";
   return (
     <span
       className={`inline-block h-2 w-2 shrink-0 rounded-full ${
@@ -50,7 +50,7 @@ export const StageIcon: React.FC<{ status: string; className?: string }> = ({
   if (status === "RUNNING") return <Loader2 className={`${className} animate-spin text-agent`} />;
   if (status === "HOLD_MANUAL_REVIEW" || status === "HOLD")
     return <AlertTriangle className={`${className} text-hold`} />;
-  return <Circle className={`${className} text-ink2`} />;
+  return <Circle className={`${className} text-faint`} />;
 };
 
 /* ------------------------------------------------------------------ */
@@ -64,22 +64,22 @@ export const ConfidenceMeter: React.FC<{
 }> = ({ value, threshold = 0.9, showValue = true }) => {
   const pct = Math.max(0, Math.min(1, value));
   const ok = value >= threshold;
-  const bar = ok ? "#3CE6C3" : value >= threshold - 0.1 ? "#F5B544" : "#FB6F6F";
+  const bar = ok ? "#0E9F6E" : value >= threshold - 0.1 ? "#D97706" : "#DC2626";
   return (
     <div className="flex items-center gap-2">
-      <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+      <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${pct * 100}%`, backgroundColor: bar }}
         />
         <div
-          className="absolute top-0 h-full w-px bg-white/70"
+          className="absolute top-0 h-full w-px bg-ink/50"
           style={{ left: `${threshold * 100}%` }}
           title={`Officer gate threshold ${threshold.toFixed(2)}`}
         />
       </div>
       {showValue && (
-        <span className="font-forensic-mono text-[11px] font-semibold text-ink0">
+        <span className="font-forensic-mono text-[11px] font-semibold text-ink">
           {value.toFixed(4)}
         </span>
       )}
@@ -98,8 +98,8 @@ export const ToolChip: React.FC<{
 }> = ({ icon: Icon, label, detail }) => (
   <span className="tool-chip">
     {Icon ? <Icon className="h-3 w-3 text-agentSoft" /> : <Cpu className="h-3 w-3 text-agentSoft" />}
-    <span className="font-semibold text-ink0">{label}</span>
-    {detail && <span className="text-ink2">{detail}</span>}
+    <span className="font-semibold text-ink">{label}</span>
+    {detail && <span className="text-faint">{detail}</span>}
   </span>
 );
 
@@ -121,25 +121,25 @@ export const ThinkingTrace: React.FC<{
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-white/[0.03]"
+        className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-ink/[0.04]"
       >
         <StatusDot status={status} pulse />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12px] font-semibold text-ink0">{title}</span>
-          {subtitle && <span className="block truncate text-[11px] text-ink1">{subtitle}</span>}
+          <span className="block truncate text-[12px] font-semibold text-ink">{title}</span>
+          {subtitle && <span className="block truncate text-[11px] text-muted">{subtitle}</span>}
         </span>
         {elapsed && (
-          <span className="font-forensic-mono flex items-center gap-1 text-[10px] text-ink2">
+          <span className="font-forensic-mono flex items-center gap-1 text-[10px] text-faint">
             <Clock3 className="h-3 w-3" />
             {elapsed}
           </span>
         )}
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-ink2 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-3.5 w-3.5 shrink-0 text-faint transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && (
-        <div className="agent-fade-up border-t border-white/10 px-3 py-2.5 text-[12px] text-ink1">
+        <div className="agent-fade-up border-t border-ink/10 px-3 py-2.5 text-[12px] text-muted">
           {children}
         </div>
       )}
@@ -161,12 +161,12 @@ export const AgentLoader: React.FC<{ label: string; hint?: string }> = ({ label,
   return (
     <div className="agent-panel agent-fade-up p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[12px] font-semibold text-ink0">
+        <div className="flex items-center gap-2 text-[12px] font-semibold text-ink">
           <Loader2 className="h-4 w-4 animate-spin text-agent" />
           <span>{label}</span>
           <span className="agent-caret" />
         </div>
-        <span className="font-forensic-mono text-[11px] text-ink2">{elapsed.toFixed(1)}s</span>
+        <span className="font-forensic-mono text-[11px] text-faint">{elapsed.toFixed(1)}s</span>
       </div>
       <div className="agent-shimmer-bar mt-3 h-1.5 overflow-hidden rounded-full" />
       <div className="mt-2 grid grid-cols-12 gap-1" aria-hidden="true">
@@ -176,12 +176,12 @@ export const AgentLoader: React.FC<{ label: string; hint?: string }> = ({ label,
             className="h-1.5 rounded-sm"
             style={{
               backgroundColor:
-                i % 5 === 0 ? "rgba(124,140,255,0.5)" : "rgba(124,140,255,0.12)",
+                i % 5 === 0 ? "rgba(87,79,226,0.55)" : "rgba(87,79,226,0.14)",
             }}
           />
         ))}
       </div>
-      {hint && <div className="mt-2 text-[11px] text-ink2">{hint}</div>}
+      {hint && <div className="mt-2 text-[11px] text-faint">{hint}</div>}
     </div>
   );
 };
@@ -210,9 +210,9 @@ export const EmptyState: React.FC<{
   hint?: string;
 }> = ({ icon: Icon, title, hint }) => (
   <div className="agent-inset flex flex-col items-center gap-1.5 px-4 py-6 text-center">
-    <Icon className="h-5 w-5 text-ink2" />
-    <div className="text-[12px] font-semibold text-ink1">{title}</div>
-    {hint && <div className="max-w-xs text-[11px] text-ink2">{hint}</div>}
+    <Icon className="h-5 w-5 text-faint" />
+    <div className="text-[12px] font-semibold text-muted">{title}</div>
+    {hint && <div className="max-w-xs text-[11px] text-faint">{hint}</div>}
   </div>
 );
 

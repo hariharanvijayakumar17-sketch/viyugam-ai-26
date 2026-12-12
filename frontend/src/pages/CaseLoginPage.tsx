@@ -67,12 +67,12 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       {/* Brand / agent story panel */}
-      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-panel p-10 lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-ink/10 bg-cream p-10 lg:flex">
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(600px 320px at 20% 15%, rgba(124,140,255,0.16), transparent 70%), radial-gradient(500px 300px at 85% 85%, rgba(60,230,195,0.08), transparent 70%)",
+              "radial-gradient(600px 320px at 20% 15%, rgba(87,79,226,0.12), transparent 70%), radial-gradient(500px 300px at 85% 85%, rgba(14,159,110,0.10), transparent 70%)",
           }}
         />
         <div className="relative">
@@ -81,10 +81,10 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
               <Bot className="h-5 w-5 text-agentSoft" />
             </span>
             <div>
-              <div className="text-[20px] font-bold tracking-tight text-ink0">
-                VIYUGAM AI <span className="font-medium text-ink2">வியூகம்</span>
+              <div className="text-[20px] font-bold tracking-tight text-ink">
+                VIYUGAM AI <span className="font-medium text-faint">வியூகம்</span>
               </div>
-              <div className="text-[12px] text-ink1">
+              <div className="text-[12px] text-muted">
                 Agentic AI forensic investigation workstation
               </div>
             </div>
@@ -99,13 +99,13 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
           {AGENT_HIGHLIGHTS.map((h) => (
             <div key={h.title} className="agent-card agent-fade-up !shadow-none p-4">
               <h.icon className="h-4 w-4 text-agentSoft" />
-              <div className="mt-2 text-[13px] font-bold text-ink0">{h.title}</div>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink1">{h.body}</p>
+              <div className="mt-2 text-[13px] font-bold text-ink">{h.title}</div>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted">{h.body}</p>
             </div>
           ))}
         </div>
 
-        <div className="font-forensic-mono relative mt-10 text-[11px] text-ink2">
+        <div className="font-forensic-mono relative mt-10 text-[11px] text-faint">
           CCTV/DVR · ANPR · FASTag · Tamil→English · BSA 2023 s.63(4) · BNSS 2023 s.193(3)(i)
         </div>
       </div>
@@ -115,19 +115,19 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
         <div className="w-full max-w-md">
           <div className="mb-5 text-center lg:hidden">
             <div className="text-[22px] font-bold tracking-tight">VIYUGAM AI</div>
-            <div className="text-[12px] text-ink1">Agentic forensic workstation · offline</div>
+            <div className="text-[12px] text-muted">Agentic forensic workstation · offline</div>
           </div>
 
           <div className="agent-card agent-fade-up p-6">
-            <div className="mb-5 flex items-center gap-2.5 border-b border-white/10 pb-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-black/40">
+            <div className="mb-5 flex items-center gap-2.5 border-b border-ink/10 pb-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-ink/10 bg-ink/[0.06]">
                 <KeyRound className="h-4 w-4 text-agentSoft" />
               </span>
               <div>
-                <h1 className="text-[16px] font-bold tracking-tight text-ink0">
+                <h1 className="text-[16px] font-bold tracking-tight text-ink">
                   FIR-locked sign-in
                 </h1>
-                <p className="text-[12px] text-ink1">
+                <p className="text-[12px] text-muted">
                   Offline session · token held in memory only
                 </p>
               </div>
@@ -191,8 +191,8 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
               </button>
             </form>
 
-            <div className="mt-4 rounded-lg border border-white/10 bg-black/30 p-3 text-[11px] leading-relaxed text-ink2">
-              <span className="font-semibold text-ink1">Access is provisioned by your workstation administrator.</span>{" "}
+            <div className="mt-4 rounded-lg border border-ink/10 bg-ink/[0.05] p-3 text-[11px] leading-relaxed text-faint">
+              <span className="font-semibold text-muted">Access is provisioned by your workstation administrator.</span>{" "}
               Officer, supervisor, and read-only auditor roles are FIR-scoped — credentials are
               never displayed or stored in the browser.
             </div>

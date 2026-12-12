@@ -10,10 +10,10 @@ interface TrailMapPanelProps {
   selectedCameraId?: string;
 }
 
-const DARK_GRID_TILE =
+const LIGHT_GRID_TILE =
   "data:image/svg+xml;charset=utf-8," +
   encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#0B1122"/><path d="M0 0H256M0 64H256M0 128H256M0 192H256M0 0V256M64 0V256M128 0V256M192 0V256" stroke="rgba(148,163,255,0.18)" stroke-width="1"/></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#EFEBE3"/><path d="M0 0H256M0 64H256M0 128H256M0 192H256M0 0V256M64 0V256M128 0V256M192 0V256" stroke="rgba(27,30,36,0.12)" stroke-width="1"/></svg>`
   );
 
 export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCameraId }) => {
@@ -39,7 +39,7 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
     L.tileLayer("/tiles/{z}/{x}/{y}.png", {
       minZoom: 10,
       maxZoom: 16,
-      errorTileUrl: DARK_GRID_TILE,
+      errorTileUrl: LIGHT_GRID_TILE,
     }).addTo(map);
 
     if (gis && gis.timeline_ist.length > 0) {
@@ -52,13 +52,13 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
 
         L.circleMarker(pt, {
           radius: isSelected ? 9 : 7,
-          color: isToll ? "#F5B544" : "#7C8CFF",
+          color: isToll ? "#B45309" : "#574FE2",
           weight: 2,
-          fillColor: isToll ? "#F5B544" : isSelected ? "#7C8CFF" : "#101830",
+          fillColor: isToll ? "#F5B544" : isSelected ? "#574FE2" : "#FFFFFF",
           fillOpacity: 1,
         })
           .bindPopup(
-            `<div style="font-family:Inter,sans-serif;font-size:12px;color:#F2F5FF;">` +
+            `<div style="font-family:Inter,sans-serif;font-size:12px;color:#1B1E24;">` +
               `<strong>#${idx + 1} ${node.node_id}</strong><br/>${node.label}<br/>` +
               `<span style="font-family:monospace;">IST: ${node.calibrated_ist_ts}</span><br/>` +
               `<span style="font-family:monospace;">Drift: ${
@@ -71,7 +71,7 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
       });
 
       if (coords.length >= 2) {
-        L.polyline(coords, { color: "#7C8CFF", weight: 3, dashArray: "6 4" }).addTo(map);
+        L.polyline(coords, { color: "#574FE2", weight: 3, dashArray: "6 4" }).addTo(map);
         map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
       } else {
         map.setView(coords[0], 13);
@@ -87,13 +87,13 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
   return (
     <div className="flex flex-col gap-3">
       <div className="agent-card overflow-hidden !shadow-none">
-        <div className="flex items-center justify-between border-b border-white/10 bg-black/20 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink0">
+        <div className="flex items-center justify-between border-b border-ink/10 bg-ink/[0.03] px-3 py-2">
+          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">
             <Navigation className="h-3.5 w-3.5 text-agentSoft" />
             <span>Offline corridor map · local tiles</span>
           </div>
           {gis && (
-            <span className="font-forensic-mono text-[11px] text-ink2">
+            <span className="font-forensic-mono text-[11px] text-faint">
               {gis.summary.node_count} nodes · {gis.summary.total_distance_km.toFixed(2)} km
             </span>
           )}
@@ -118,13 +118,13 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
       <div className="agent-card !shadow-none p-3">
         <SectionHeader icon={Route} title="Calibrated IST timeline" />
         {!gis || gis.timeline_ist.length === 0 ? (
-          <div className="text-[12px] text-ink2">No geospatial timeline nodes yet.</div>
+          <div className="text-[12px] text-faint">No geospatial timeline nodes yet.</div>
         ) : (
           <ol className="space-y-2.5 border-l-2 border-agent/30 pl-3">
             {gis.timeline_ist.map((node, idx) => (
               <li key={`${node.node_id}-${idx}`} className="relative text-[12px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1 font-semibold text-ink0">
+                  <span className="flex items-center gap-1 font-semibold text-ink">
                     <MapPin className="h-3 w-3 text-agentSoft" />
                     <span>
                       #{idx + 1} {node.node_id}
@@ -134,8 +134,8 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
                     {node.calibrated_ist_ts}
                   </span>
                 </div>
-                <div className="text-[11px] text-ink1">{node.label}</div>
-                <div className="font-forensic-mono mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-ink2">
+                <div className="text-[11px] text-muted">{node.label}</div>
+                <div className="font-forensic-mono mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-faint">
                   <span>
                     Δ {node.applied_offset_sec >= 0 ? "+" : ""}
                     {node.applied_offset_sec.toFixed(1)}s

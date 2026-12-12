@@ -35,7 +35,7 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
       colHelper.accessor("actor_badge_id", {
         header: "Officer",
         cell: (info) => (
-          <span className="font-forensic-mono font-semibold text-ink0">{info.getValue()}</span>
+          <span className="font-forensic-mono font-semibold text-ink">{info.getValue()}</span>
         ),
       }),
       colHelper.accessor("action_type", {
@@ -59,7 +59,7 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
       colHelper.accessor("target_entity_id", {
         header: "Target",
         cell: (info) => (
-          <span className="font-forensic-mono max-w-[140px] truncate text-[11px] text-ink1">
+          <span className="font-forensic-mono max-w-[140px] truncate text-[11px] text-muted">
             {info.getValue()}
           </span>
         ),
@@ -68,7 +68,7 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
         header: "Chain hash",
         cell: (info) => (
           <span
-            className="font-forensic-mono text-[10px] text-ink2"
+            className="font-forensic-mono text-[10px] text-faint"
             title={info.getValue()}
           >
             {info.getValue().slice(0, 14)}…
@@ -118,7 +118,7 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
 
       {/* Media ledger */}
       <div className="agent-card overflow-hidden !shadow-none">
-        <div className="border-b border-white/10 px-3 py-2">
+        <div className="border-b border-ink/10 px-3 py-2">
           <SectionHeader icon={Film} title={`Media ledger · ${clips.length} clips`} />
         </div>
         <div className="overflow-x-auto">
@@ -133,8 +133,8 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
             <tbody>
               {clips.map((c) => (
                 <tr key={c.clip_id}>
-                  <td className="font-forensic-mono font-semibold text-ink0">{c.camera_id}</td>
-                  <td className="font-forensic-mono text-ink1">{c.file_name}</td>
+                  <td className="font-forensic-mono font-semibold text-ink">{c.camera_id}</td>
+                  <td className="font-forensic-mono text-muted">{c.file_name}</td>
                   <td className="font-forensic-mono text-[10px] text-signal" title={c.sha256_hex}>
                     {c.sha256_hex.slice(0, 18)}…
                   </td>
@@ -147,13 +147,13 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
 
       {/* Audit records grid */}
       <div className="agent-card overflow-hidden !shadow-none">
-        <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
+        <div className="flex items-center justify-between border-b border-ink/10 px-3 py-2">
           <SectionHeader icon={ScrollText} title={`Audit records · ${events.length}`} />
-          <ArrowUpDown className="h-3.5 w-3.5 text-ink2" />
+          <ArrowUpDown className="h-3.5 w-3.5 text-faint" />
         </div>
         <div className="max-h-[300px] overflow-auto">
           <table className="agent-table">
-            <thead className="sticky top-0 bg-raise">
+            <thead className="sticky top-0 bg-wash">
               {table.getHeaderGroups().map((hg) => (
                 <tr key={hg.id}>
                   {hg.headers.map((h) => (
@@ -184,7 +184,7 @@ export const CustodyAuditTable: React.FC<CustodyAuditTableProps> = ({
             </tbody>
           </table>
           {events.length === 0 && (
-            <div className="px-3 py-4 text-[12px] text-ink2">
+            <div className="px-3 py-4 text-[12px] text-faint">
               No audit events recorded for this case yet.
             </div>
           )}

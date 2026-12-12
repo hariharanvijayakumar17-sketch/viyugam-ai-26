@@ -30,10 +30,10 @@ export const DriftAnnexureView: React.FC<DriftAnnexureViewProps> = ({ clockOffse
 
       {clockOffsets.map((rec) => (
         <div key={rec.offset_id} className="agent-card overflow-hidden !shadow-none">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/20 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 bg-ink/[0.03] px-3 py-2">
             <div className="flex items-center gap-2">
               <Clock3 className="h-3.5 w-3.5 text-info" />
-              <span className="font-forensic-mono text-[12px] font-bold text-ink0">
+              <span className="font-forensic-mono text-[12px] font-bold text-ink">
                 {rec.camera_id}
               </span>
               <span className="agent-pill agent-pill-hold">
@@ -41,7 +41,7 @@ export const DriftAnnexureView: React.FC<DriftAnnexureViewProps> = ({ clockOffse
                 {rec.estimated_offset_sec.toFixed(2)}s
               </span>
             </div>
-            <div className="font-forensic-mono text-[10px] text-ink2">
+            <div className="font-forensic-mono text-[10px] text-faint">
               MAE {rec.residual_mae_sec.toFixed(3)}s · {rec.inlier_pair_count} inliers ·{" "}
               {rec.solver_method}
             </div>
@@ -61,21 +61,21 @@ export const DriftAnnexureView: React.FC<DriftAnnexureViewProps> = ({ clockOffse
               <tbody>
                 {rec.matched_vehicles.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-ink2">
+                    <td colSpan={5} className="text-faint">
                       Zero shared background vehicles (reference / manual anchor camera).
                     </td>
                   </tr>
                 ) : (
                   rec.matched_vehicles.map((veh, idx) => (
                     <tr key={`${veh.plate_number}-${idx}`}>
-                      <td className="font-forensic-mono font-semibold text-ink0">
+                      <td className="font-forensic-mono font-semibold text-ink">
                         {veh.plate_number}
                       </td>
-                      <td className="font-forensic-mono text-[11px] text-ink1">
+                      <td className="font-forensic-mono text-[11px] text-muted">
                         {veh.camera_raw_osd_utc}
                       </td>
-                      <td className="font-forensic-mono text-[11px] text-ink1">{veh.anchor_utc}</td>
-                      <td className="font-forensic-mono text-ink0">
+                      <td className="font-forensic-mono text-[11px] text-muted">{veh.anchor_utc}</td>
+                      <td className="font-forensic-mono text-ink">
                         {veh.observed_offset_sec >= 0 ? "+" : ""}
                         {veh.observed_offset_sec.toFixed(1)}s
                       </td>
@@ -93,7 +93,7 @@ export const DriftAnnexureView: React.FC<DriftAnnexureViewProps> = ({ clockOffse
             </table>
           </div>
           <div
-            className="font-forensic-mono truncate border-t border-white/10 px-3 py-1.5 text-[10px] text-ink2"
+            className="font-forensic-mono truncate border-t border-ink/10 px-3 py-1.5 text-[10px] text-faint"
             title={rec.sidecar_sha256}
           >
             sidecar {rec.sidecar_sha256?.slice(0, 24)}…

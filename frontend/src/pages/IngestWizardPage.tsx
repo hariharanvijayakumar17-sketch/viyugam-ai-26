@@ -86,7 +86,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen bg-abyss">
+    <div className="flex min-h-screen bg-paper">
       <AgentSidebar
         officer={officer}
         activeCase={null}
@@ -96,18 +96,18 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
         onNavigate={(view) => {
           if (view === "launch") window.scrollTo({ top: 0, behavior: "smooth" });
         }}
-        disabledIds={["run", "leads", "evidence", "gis", "drift", "custody"]}
+        disabledIds={["run", "leads", "evidence", "gis", "drift", "custody", "chat"]}
         hardwareTier={hardwareTier}
         onLogout={onLogout}
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 p-4 lg:p-6">
         <div className="agent-fade-up">
-          <h1 className="flex items-center gap-2 text-[18px] font-bold tracking-tight text-ink0">
+          <h1 className="flex items-center gap-2 text-[18px] font-bold tracking-tight text-ink">
             <Bot className="h-5 w-5 text-agentSoft" />
             Mission launch
           </h1>
-          <p className="mt-0.5 text-[12px] text-ink1">
+          <p className="mt-0.5 text-[12px] text-muted">
             Brief the agent with a bilingual query and one reference photo — evidence stays
             read-only, every step is traced.
           </p>
@@ -129,14 +129,14 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
                   <FlaskConical className="h-3 w-3" />
                   Synthetic demo
                 </span>
-                <h2 className="text-[14px] font-bold text-ink0">
+                <h2 className="text-[14px] font-bold text-ink">
                   Zero-real-data corridor · +862.0s drift test pack
                 </h2>
               </div>
-              <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-ink1">
+              <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-muted">
                 Loads 4 watermarked synthetic DVR clips, 1 reference image, Tamil + English
                 queries, plate{" "}
-                <span className="font-forensic-mono font-semibold text-ink0">
+                <span className="font-forensic-mono font-semibold text-ink">
                   TN 45 BX 7821
                 </span>
                 , and offline ANPR/FASTag CSVs — then runs the full 8-stage agent pipeline in
@@ -214,7 +214,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
             </div>
 
             <div className="agent-inset space-y-2.5 p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-ink2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-faint">
                 <AtSign className="h-3.5 w-3.5 text-agentSoft" />
                 <span>Investigative brief · bilingual</span>
               </div>
@@ -270,7 +270,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
               title={`Authorized FIR ledger · ${cases.length}`}
             />
             {cases.length === 0 ? (
-              <div className="agent-inset flex items-center gap-2 p-3 text-[12px] text-ink1">
+              <div className="agent-inset flex items-center gap-2 p-3 text-[12px] text-muted">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-hold" />
                 <span>No cases yet — launch the synthetic pack or register a new FIR.</span>
               </div>
@@ -291,8 +291,8 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({
                         <span className="font-forensic-mono text-[10px]">{c.status}</span>
                       </span>
                     </div>
-                    <div className="mt-1 text-[12px] font-semibold text-ink0">{c.title}</div>
-                    <div className="mt-0.5 text-[11px] text-ink2">{c.police_station}</div>
+                    <div className="mt-1 text-[12px] font-semibold text-ink">{c.title}</div>
+                    <div className="mt-0.5 text-[11px] text-faint">{c.police_station}</div>
                   </button>
                 ))}
               </div>
