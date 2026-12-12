@@ -14,8 +14,13 @@ Provides:
 from __future__ import annotations
 
 import json
+import logging
+import os
+import secrets
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -66,27 +71,60 @@ class AdjudicateLeadRequest(BaseModel):
 
 
 def _seed_default_demo_officers(auth: AuthRBACService, repo: ForensicRepository) -> None:
-    """Seed offline demo accounts if the workstation database is brand new."""
+    """Seed offline demo accounts if the workstation database is brand new.
+
+    Passwords are NEVER hardcoded. They resolve in this order:
+    1. ``VIYUGAM_SEED_<ROLE>_PASSWORD`` environment variables (or `.env` file).
+    2. A one-time random passphrase generated for this database only.
+
+    Set ``VIYUGAM_ENABLE_DEMO_SEED=0`` in production to disable demo
+    seeding entirely and provision officers via the supervisor API.
+    """
+    if os.environ.get("VIYUGAM_ENABLE_DEMO_SEED", "1") == "0":
+        logger.info("Demo officer seeding disabled (VIYUGAM_ENABLE_DEMO_SEED=0).")
+        return
+
+    def _resolve_seed_password(env_var: str, badge: str) -> str:
+        configured = os.environ.get(env_var, "").strip()
+        if configured:
+            if len(configured) < 12:
+                logger.warning(
+                    "Seed password for %s is shorter than 12 characters.", badge
+                )
+            return configured
+        generated = secrets.token_urlsafe(16)
+        logger.warning(
+            "%s is not set — generated a one-time random passphrase for %s. "
+            "Set %s in the environment or `.env` before first boot to use a "
+            "known local passphrase.",
+            env_var,
+            badge,
+            env_var,
+        )
+        return generated
+
     defaults = [
         (
             "TN-IO-1042",
             "Inspector K. Karthik (Demo)",
             "OFFICER",
-            "viyugam-officer-2026",
+            _resolve_seed_password("VIYUGAM_SEED_OFFICER_PASSWORD", "TN-IO-1042"),
             ["FIR-2026-SYNTH-001"],
         ),
         (
             "TN-SP-0001",
             "DSP R. Meenakshi (Supervisor)",
             "SUPERVISOR",
-            "viyugam-supervisor-2026",
+            _resolve_seed_password(
+                "VIYUGAM_SEED_SUPERVISOR_PASSWORD", "TN-SP-0001"
+            ),
             ["*"],
         ),
         (
             "TN-AUD-009",
             "Forensic Auditor M. Priya",
             "AUDITOR",
-            "viyugam-auditor-2026",
+            _resolve_seed_password("VIYUGAM_SEED_AUDITOR_PASSWORD", "TN-AUD-009"),
             ["FIR-2026-SYNTH-001"],
         ),
     ]

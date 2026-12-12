@@ -8,12 +8,79 @@ and local storage paths.
 
 from __future__ import annotations
 
+import logging
 import os
 import platform
 import re
+import secrets
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
+
+logger = logging.getLogger(__name__)
+
+
+def _load_local_dotenv() -> None:
+    """Load key=value pairs from a local `.env` file without external deps.
+
+    The `.env` file is git-ignored and never committed. Values already present
+    in the process environment always take precedence.
+    """
+    try:
+        env_path = Path(__file__).resolve().parent.parent / ".env"
+        if not env_path.is_file():
+            return
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip()
+            value = value.strip().strip("'").strip('"')
+            if key and key not in os.environ:
+                os.environ[key] = value
+    except OSError:
+        # A missing/unreadable .env must never crash the workstation.
+        return
+
+
+_load_local_dotenv()
+
+
+def _resolve_jwt_secret() -> str:
+    """Resolve the HS256 signing secret from the environment only.
+
+    No fallback secret is stored in source control. When
+    ``VIYUGAM_JWT_SECRET`` is unset (local demo / fresh checkout), an
+    ephemeral process-local secret is generated so the workstation still
+    boots — sessions simply do not survive a restart. Production deployments
+    MUST set a long random ``VIYUGAM_JWT_SECRET`` via environment or `.env`.
+    """
+    secret = os.environ.get("VIYUGAM_JWT_SECRET", "").strip()
+    if secret:
+        if len(secret) < 32:
+            warnings.warn(
+                "VIYUGAM_JWT_SECRET is shorter than 32 characters; "
+                "use a long random value in production.",
+                UserWarning,
+                stacklevel=2,
+            )
+        return secret
+    ephemeral = secrets.token_urlsafe(48)
+    warnings.warn(
+        "VIYUGAM_JWT_SECRET is not set — using an ephemeral process-local "
+        "signing key. Set VIYUGAM_JWT_SECRET in the environment or `.env` "
+        "for persistent sessions.",
+        UserWarning,
+        stacklevel=2,
+    )
+    logger.warning(
+        "VIYUGAM_JWT_SECRET unset; ephemeral JWT signing key generated "
+        "(sessions invalidate on restart)."
+    )
+    return ephemeral
+
 
 # Enforce air-gapped offline behavior for downstream ML runtimes before imports
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
@@ -131,13 +198,9 @@ class ViyugamSettings:
     drift_inlier_threshold_sec: float = 5.0
     keyframe_crops_per_tracklet: int = 4
 
-    # Auth & session settings (override via env in production deployment)
-    jwt_secret_key: str = field(
-        default_factory=lambda: os.environ.get(
-            "VIYUGAM_JWT_SECRET",
-            "viyugam-offline-local-signing-key-change-in-prod-2026",
-        )
-    )
+    # Auth & session settings — secret comes ONLY from VIYUGAM_JWT_SECRET env.
+    # Never commit a fallback signing key to source control.
+    jwt_secret_key: str = field(default_factory=_resolve_jwt_secret, repr=False)
     jwt_ttl_seconds: int = 8 * 3600  # 8-hour shift session
 
     # Hardware profile

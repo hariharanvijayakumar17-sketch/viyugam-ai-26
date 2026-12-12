@@ -1,18 +1,22 @@
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { AlertTriangle, MapPin, Navigation } from "lucide-react";
+import { AlertTriangle, MapPin, Navigation, Route } from "lucide-react";
 import type { GisPayload } from "../types/forensic";
+import { SectionHeader } from "./agent/primitives";
 
 interface TrailMapPanelProps {
   gis: GisPayload | null;
   selectedCameraId?: string;
 }
 
-export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({
-  gis,
-  selectedCameraId,
-}) => {
+const DARK_GRID_TILE =
+  "data:image/svg+xml;charset=utf-8," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#0B1122"/><path d="M0 0H256M0 64H256M0 128H256M0 192H256M0 0V256M64 0V256M128 0V256M192 0V256" stroke="rgba(148,163,255,0.18)" stroke-width="1"/></svg>`
+  );
+
+export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCameraId }) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
 
@@ -35,11 +39,7 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({
     L.tileLayer("/tiles/{z}/{x}/{y}.png", {
       minZoom: 10,
       maxZoom: 16,
-      errorTileUrl:
-        "data:image/svg+xml;charset=utf-8," +
-        encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#ECEFF3"/><path d="M0 0H256M0 64H256M0 128H256M0 192H256M0 0V256M64 0V256M128 0V256M192 0V256" stroke="#D5DCE4" stroke-width="1"/></svg>`
-        ),
+      errorTileUrl: DARK_GRID_TILE,
     }).addTo(map);
 
     if (gis && gis.timeline_ist.length > 0) {
@@ -52,29 +52,26 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({
 
         L.circleMarker(pt, {
           radius: isSelected ? 9 : 7,
-          color: isToll ? "#92400E" : "#0F4C81",
+          color: isToll ? "#F5B544" : "#7C8CFF",
           weight: 2,
-          fillColor: isToll ? "#FEF3C7" : isSelected ? "#0F4C81" : "#FFFFFF",
+          fillColor: isToll ? "#F5B544" : isSelected ? "#7C8CFF" : "#101830",
           fillOpacity: 1,
         })
           .bindPopup(
-            `<div style="font-family:Inter,sans-serif;font-size:12px;">
-              <strong>#${idx + 1} ${node.node_id}</strong><br/>
-              ${node.label}<br/>
-              <span style="font-family:monospace;">IST: ${node.calibrated_ist_ts}</span><br/>
-              <span style="font-family:monospace;">Drift: ${node.applied_offset_sec >= 0 ? "+" : ""}${node.applied_offset_sec.toFixed(1)} s</span>
-              ${node.plate_validated ? `<br/><strong>Plate: ${node.plate_validated}</strong>` : ""}
-            </div>`
+            `<div style="font-family:Inter,sans-serif;font-size:12px;color:#F2F5FF;">` +
+              `<strong>#${idx + 1} ${node.node_id}</strong><br/>${node.label}<br/>` +
+              `<span style="font-family:monospace;">IST: ${node.calibrated_ist_ts}</span><br/>` +
+              `<span style="font-family:monospace;">Drift: ${
+                node.applied_offset_sec >= 0 ? "+" : ""
+              }${node.applied_offset_sec.toFixed(1)} s</span>` +
+              `${node.plate_validated ? `<br/><strong>Plate: ${node.plate_validated}</strong>` : ""}` +
+              `</div>`
           )
           .addTo(map);
       });
 
       if (coords.length >= 2) {
-        L.polyline(coords, {
-          color: "#0F4C81",
-          weight: 3,
-          dashArray: "6 4",
-        }).addTo(map);
+        L.polyline(coords, { color: "#7C8CFF", weight: 3, dashArray: "6 4" }).addTo(map);
         map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
       } else {
         map.setView(coords[0], 13);
@@ -89,14 +86,14 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="forensic-card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#D5DCE4] bg-[#F8FAFC] px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#111827]">
-            <Navigation className="h-3.5 w-3.5 text-[#0F4C81]" />
-            <span>Offline Corridor GIS Map (Local Tile Store)</span>
+      <div className="agent-card overflow-hidden !shadow-none">
+        <div className="flex items-center justify-between border-b border-white/10 bg-black/20 px-3 py-2">
+          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink0">
+            <Navigation className="h-3.5 w-3.5 text-agentSoft" />
+            <span>Offline corridor map · local tiles</span>
           </div>
           {gis && (
-            <span className="font-forensic-mono text-[11px] text-[#4B5563]">
+            <span className="font-forensic-mono text-[11px] text-ink2">
               {gis.summary.node_count} nodes · {gis.summary.total_distance_km.toFixed(2)} km
             </span>
           )}
@@ -105,10 +102,10 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({
       </div>
 
       {gis && gis.anomaly_flags.length > 0 && (
-        <div className="rounded border border-[#991B1B]/30 bg-[#FEE2E2] p-2.5 text-[12px] text-[#991B1B]">
+        <div className="rounded-lg border border-reject/30 bg-reject/10 p-2.5 text-[12px] text-reject">
           <div className="flex items-center gap-1.5 font-semibold">
             <AlertTriangle className="h-4 w-4" />
-            <span>Impossible-Speed Corridor Anomaly Flagged</span>
+            <span>Impossible-speed anomaly flagged</span>
           </div>
           {gis.anomaly_flags.map((f, i) => (
             <div key={i} className="font-forensic-mono mt-1 text-[11px]">
@@ -118,37 +115,34 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({
         </div>
       )}
 
-      {/* Synchronized Chronological Calibrated IST Timeline */}
-      <div className="forensic-card p-3">
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#4B5563]">
-          Calibrated Global IST Timeline
-        </div>
+      <div className="agent-card !shadow-none p-3">
+        <SectionHeader icon={Route} title="Calibrated IST timeline" />
         {!gis || gis.timeline_ist.length === 0 ? (
-          <div className="text-[12px] text-[#4B5563]">No geospatial timeline nodes yet.</div>
+          <div className="text-[12px] text-ink2">No geospatial timeline nodes yet.</div>
         ) : (
-          <ol className="space-y-2 border-l-2 border-[#D5DCE4] pl-3">
+          <ol className="space-y-2.5 border-l-2 border-agent/30 pl-3">
             {gis.timeline_ist.map((node, idx) => (
               <li key={`${node.node_id}-${idx}`} className="relative text-[12px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1 font-semibold text-[#111827]">
-                    <MapPin className="h-3 w-3 text-[#0F4C81]" />
+                  <span className="flex items-center gap-1 font-semibold text-ink0">
+                    <MapPin className="h-3 w-3 text-agentSoft" />
                     <span>
                       #{idx + 1} {node.node_id}
                     </span>
                   </span>
-                  <span className="font-forensic-mono text-[11px] font-semibold text-[#0F4C81]">
+                  <span className="font-forensic-mono text-[11px] font-semibold text-agentSoft">
                     {node.calibrated_ist_ts}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#4B5563]">{node.label}</div>
-                <div className="font-forensic-mono mt-0.5 flex flex-wrap gap-2 text-[10px] text-[#4B5563]">
+                <div className="text-[11px] text-ink1">{node.label}</div>
+                <div className="font-forensic-mono mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-ink2">
                   <span>
-                    Offset: {node.applied_offset_sec >= 0 ? "+" : ""}
-                    {node.applied_offset_sec.toFixed(1)} s
+                    Δ {node.applied_offset_sec >= 0 ? "+" : ""}
+                    {node.applied_offset_sec.toFixed(1)}s
                   </span>
                   {node.plate_validated && (
-                    <span className="rounded bg-[#DCFCE7] px-1.5 text-[#166534]">
-                      FASTag Plate: {node.plate_validated}
+                    <span className="agent-pill agent-pill-signal !py-0">
+                      FASTag {node.plate_validated}
                     </span>
                   )}
                 </div>

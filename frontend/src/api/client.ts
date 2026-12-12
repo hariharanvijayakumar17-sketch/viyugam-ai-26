@@ -34,6 +34,18 @@ class OfflineForensicClient {
     return resp.json() as Promise<T>;
   }
 
+  getHealth(): Promise<{
+    status: string;
+    product: string;
+    air_gapped_mode: boolean;
+    cloud_egress_blocked: boolean;
+    human_gate_threshold: number;
+    hardware_tier: string;
+    keyframe_sample_fps: number;
+  }> {
+    return this.request("/api/health");
+  }
+
   login(badge_id: string, password: string, fir_number?: string): Promise<AuthSession> {
     return this.request<AuthSession>("/api/auth/login", {
       method: "POST",

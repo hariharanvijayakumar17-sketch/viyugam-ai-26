@@ -14,4 +14,12 @@ models/*.onnx
 models/*.bin
 models/*.pt
 models/*.argosmodel
+
+# Secrets & local environment — never commit real credentials.
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+evidence_ro/
