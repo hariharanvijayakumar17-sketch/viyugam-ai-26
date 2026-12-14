@@ -84,11 +84,11 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       {/* Story panel */}
-      <section className="relative hidden overflow-hidden border-r border-white/[0.06] bg-rail lg:flex lg:flex-col">
+      <section className="relative hidden overflow-hidden border-r border-line bg-rail lg:flex lg:flex-col">
         <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_30%_20%,black,transparent_70%)]" />
         <div
           className="animate-glow pointer-events-none absolute -left-40 -top-40 h-[520px] w-[520px] rounded-full opacity-60 blur-3xl"
-          style={{ background: "radial-gradient(circle, rgb(139 92 246 / 0.28), transparent 65%)" }}
+          style={{ background: "radial-gradient(circle, rgb(61 154 255 / 0.22), transparent 65%)" }}
           aria-hidden="true"
         />
 
@@ -120,7 +120,7 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
             <ul className="mt-10 grid grid-cols-1 gap-x-8 gap-y-6 xl:grid-cols-2">
               {HIGHLIGHTS.map((h, i) => (
                 <li key={h.title} className="animate-enter flex gap-3" style={{ "--i": i + 4 } as React.CSSProperties}>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-surface">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface">
                     <h.icon className="h-4 w-4 text-accentSoft" aria-hidden="true" />
                   </span>
                   <div>
@@ -269,7 +269,7 @@ export const CaseLoginPage: React.FC<CaseLoginPageProps> = ({ onAuthenticated })
           </form>
 
           <div
-            className="animate-enter mt-8 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-5 text-xs text-ink2"
+            className="animate-enter mt-8 flex items-center justify-between gap-3 border-t border-line pt-5 text-xs text-ink2"
             style={{ "--i": 3 } as React.CSSProperties}
           >
             <span className="flex items-center gap-2" role="status">

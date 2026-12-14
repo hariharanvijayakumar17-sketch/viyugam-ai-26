@@ -66,7 +66,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               key={t.id}
               role={t.tone === "danger" ? "alert" : "status"}
               aria-live={t.tone === "danger" ? "assertive" : "polite"}
-              className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-white/[0.1] bg-surface2/95 p-3.5 shadow-pop backdrop-blur ${
+              className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-line-strong bg-surface2/95 p-3.5 shadow-pop backdrop-blur ${
                 t.leaving ? "animate-toast-out" : "animate-toast-in"
               }`}
             >

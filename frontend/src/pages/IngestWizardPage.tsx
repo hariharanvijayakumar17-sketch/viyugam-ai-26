@@ -20,6 +20,7 @@ import {
 import { forensicApi } from "../api/client";
 import type { ForensicCase, OfficerProfile, PipelineState } from "../types/forensic";
 import { AppShell, type NavItem } from "../components/agent/AppShell";
+import { GlideMenu } from "../components/beautiful/GlideMenu";
 import { AgentLoader, Banner, EmptyState, Skeleton, Spinner, ToolChip } from "../components/agent/primitives";
 import { useToast } from "../components/ui/Toast";
 
@@ -192,7 +193,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({ officer, onO
         >
           <div
             className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-70 blur-3xl"
-            style={{ background: "radial-gradient(circle, rgb(139 92 246 / 0.22), transparent 70%)" }}
+            style={{ background: "radial-gradient(circle, rgb(61 154 255 / 0.18), transparent 70%)" }}
             aria-hidden="true"
           />
           <div className="relative flex flex-col gap-5 p-5 sm:p-6 md:flex-row md:items-start md:justify-between">
@@ -232,7 +233,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({ officer, onO
             </div>
           </div>
           {loadingDemo && (
-            <div className="relative border-t border-white/[0.06] p-5 sm:p-6">
+            <div className="relative border-t border-line p-5 sm:p-6">
               <AgentLoader
                 label="Agent is running the 8-stage pipeline"
                 steps={RUN_STEPS}
@@ -263,7 +264,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({ officer, onO
               </button>
             </div>
             {cases && cases.length > 4 && (
-              <div className="border-b border-white/[0.06] p-3">
+              <div className="border-b border-line p-3">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink2" aria-hidden="true" />
                   <input
@@ -306,15 +307,17 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({ officer, onO
                   hint={caseQuery ? "Try a different FIR number or station." : "Run the synthetic demo or register a new FIR to get started."}
                 />
               ) : (
-                <ul className="space-y-1">
+                <GlideMenu highlightClassName="rounded-[10px] bg-hover">
+                <ul className="relative z-10 space-y-0.5">
                   {filteredCases.map((c, i) => (
                     <li key={c.case_id} className="animate-enter" style={{ "--i": i } as React.CSSProperties}>
                       <button
                         type="button"
                         onClick={() => onOpenCase(c)}
-                        className="group flex w-full items-start gap-3 rounded-md p-3 text-left transition-colors duration-fast hover:bg-white/[0.04]"
+                        data-menu-row
+                        className="group flex w-full items-start gap-3 rounded-[10px] p-3 text-left transition-transform duration-150 active:scale-[0.99]"
                       >
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-surface2">
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface2">
                           {c.is_synthetic_demo ? (
                             <FlaskConical className="h-4 w-4 text-warn" aria-hidden="true" />
                           ) : (
@@ -339,6 +342,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({ officer, onO
                     </li>
                   ))}
                 </ul>
+                </GlideMenu>
               )}
             </div>
           </section>
@@ -481,7 +485,7 @@ export const IngestWizardPage: React.FC<IngestWizardPageProps> = ({ officer, onO
               </div>
             </fieldset>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4 sm:px-6">
               <span className="text-xs text-ink2">
                 {isAuditor ? "Auditors cannot register cases." : "The new case opens in the workbench once its ledger is created."}
               </span>

@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { AlertTriangle, Car, Gauge, MapPin, Route, Timer } from "lucide-react";
 import type { GisPayload } from "../types/forensic";
 import { Banner, EmptyState, Stat } from "./agent/primitives";
+import { AllocationCard, BarsCard, InsightCards, Mono, type InsightPage } from "./beautiful/InsightCards";
 
 interface TrailMapPanelProps {
   gis: GisPayload | null;
@@ -18,8 +19,8 @@ const DARK_GRID_TILE =
     `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#E5E5E0"/><path d="M0 0H256M0 64H256M0 128H256M0 192H256M0 0V256M64 0V256M128 0V256M192 0V256" stroke="rgba(0,0,0,0.06)" stroke-width="1"/></svg>`
   );
 
-const ACCENT = "#8B5CF6";
-const WARN = "#FBBF24";
+const ACCENT = "#3D9AFF";
+const WARN = "#F09A2F";
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
@@ -29,6 +30,85 @@ function fmtSpan(sec: number) {
   const m = Math.floor(sec / 60);
   const s = Math.round(sec % 60);
   return m ? `${m}m ${s}s` : `${s}s`;
+}
+
+const SEG_COLORS = ["bg-accent", "bg-orange", "bg-green", "bg-[#8b5cf6]", "bg-line-strong", "bg-red"];
+const short = (id: string) => id.replace(/_/g, " ").replace(/\s+/g, " ").slice(0, 14);
+
+function buildInsights(gis: GisPayload): InsightPage[] {
+  const pages: InsightPage[] = [];
+  const legs = gis.legs;
+  const fastest = legs.reduce((a, l) => (l.implied_speed_kmh > a.implied_speed_kmh ? l : a), legs[0]);
+  const flagged = legs.filter((l) => l.speed_anomaly_flag);
+  pages.push({
+    key: "speed",
+    prose: flagged.length ? (
+      <>
+        Leg <Mono>{`${fastest.from_node} → ${fastest.to_node}`}</Mono> implies <Mono tone="red">{`${fastest.implied_speed_kmh.toFixed(1)} km/h`}</Mono>.{" "}
+        {flagged.length} leg{flagged.length === 1 ? " is" : "s are"} flagged as physically implausible.
+      </>
+    ) : (
+      <>
+        All {legs.length} legs are plausible. The fastest, <Mono>{`${fastest.from_node} → ${fastest.to_node}`}</Mono>, implies{" "}
+        <Mono tone="green">{`${fastest.implied_speed_kmh.toFixed(0)} km/h`}</Mono>.
+      </>
+    ),
+    card: (
+      <BarsCard
+        heading="Implied speed per leg"
+        values={legs.map((l) => ({ label: `${short(l.from_node)} → ${short(l.to_node)}`, value: l.implied_speed_kmh, flag: l.speed_anomaly_flag }))}
+        format={(v) => `${v.toFixed(1)} km/h`}
+      />
+    ),
+  });
+
+  const dwellNodes = gis.timeline_ist.filter((n) => n.dwell_sec > 0);
+  if (dwellNodes.length) {
+    const top = dwellNodes.reduce((a, n) => (n.dwell_sec > a.dwell_sec ? n : a), dwellNodes[0]);
+    pages.push({
+      key: "dwell",
+      prose: (
+        <>
+          The subject lingered longest at <span className="font-medium text-ink">{top.label.replace(" [SYNTHETIC DEMO]", "")}</span>:{" "}
+          <Mono>{fmtSpan(top.dwell_sec)}</Mono> of <Mono>{fmtSpan(gis.summary.total_dwell_sec)}</Mono> total dwell.
+        </>
+      ),
+      card: (
+        <AllocationCard
+          heading="Dwell time by node"
+          segments={dwellNodes.map((n, i) => ({ name: short(n.node_id), value: n.dwell_sec, display: fmtSpan(n.dwell_sec), cls: SEG_COLORS[i % SEG_COLORS.length] }))}
+          note={(seg) => (
+            <>
+              <span className="font-medium text-ink-2">{seg.name}</span> holds {seg.pct.toFixed(1)}% of the dwell along the corridor. Select a segment to
+              inspect another node without moving the card.
+            </>
+          )}
+        />
+      ),
+    });
+  }
+
+  const offsets = gis.timeline_ist.filter((n) => n.node_type === "CCTV_CAMERA");
+  if (offsets.length) {
+    const worst = offsets.reduce((a, n) => (Math.abs(n.applied_offset_sec) > Math.abs(a.applied_offset_sec) ? n : a), offsets[0]);
+    pages.push({
+      key: "drift",
+      prose: (
+        <>
+          <Mono>{worst.node_id}</Mono> ran <Mono tone="red">{`${worst.applied_offset_sec >= 0 ? "+" : ""}${worst.applied_offset_sec.toFixed(1)} s`}</Mono> off
+          IST before calibration, the widest drift on this route.
+        </>
+      ),
+      card: (
+        <BarsCard
+          heading="Clock correction per camera"
+          values={offsets.map((n) => ({ label: n.node_id, value: Math.abs(n.applied_offset_sec), flag: Math.abs(n.applied_offset_sec) >= 300 }))}
+          format={(v) => `${v.toFixed(1)} s`}
+        />
+      ),
+    });
+  }
+  return pages;
 }
 
 /**
@@ -151,7 +231,7 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
           </div>
           <div ref={containerRef} className={`w-full ${full ? "h-[420px] lg:h-[520px]" : "h-[260px]"}`} />
           {gis && (
-            <div className="grid grid-cols-2 gap-4 border-t border-white/[0.06] px-4 py-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 border-t border-line px-4 py-3 sm:grid-cols-4">
               <Stat label="Nodes" value={gis.summary.node_count} />
               <Stat label="Distance" value={`${gis.summary.total_distance_km.toFixed(2)} km`} />
               <Stat label="Span" value={fmtSpan(gis.summary.total_span_sec)} />
@@ -214,6 +294,12 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
         )}
       </div>
 
+      <div className="flex min-w-0 flex-col gap-6">
+      {full && gis && gis.legs.length > 0 && (
+        <div className="card p-4">
+          <InsightCards title="Corridor insights" pages={buildInsights(gis)} />
+        </div>
+      )}
       <section className="card" aria-labelledby="timeline-title">
         <div className="card-header">
           <div>
@@ -234,7 +320,7 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
               const last = idx === gis.timeline_ist.length - 1;
               return (
                 <li key={`${node.node_id}-${idx}`} className="relative flex gap-3 pb-4 last:pb-0">
-                  {!last && <span className="absolute bottom-0 left-[11px] top-6 w-px bg-white/[0.08]" aria-hidden="true" />}
+                  {!last && <span className="absolute bottom-0 left-[11px] top-6 w-px bg-line" aria-hidden="true" />}
                   <span
                     className={`relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 bg-surface ${
                       isToll ? "border-warn" : "border-accent"
@@ -271,6 +357,7 @@ export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCamer
           </ol>
         )}
       </section>
+      </div>
     </div>
   );
 };

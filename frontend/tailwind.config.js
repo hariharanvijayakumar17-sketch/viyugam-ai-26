@@ -1,49 +1,55 @@
 /** @type {import('tailwindcss').Config} */
+const rgb = (v) => `rgb(var(${v}) / <alpha-value>)`;
+
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        // Surfaces — neutral, layered from deepest to most raised
-        canvas: "rgb(var(--c-canvas) / <alpha-value>)",
-        rail: "rgb(var(--c-rail) / <alpha-value>)",
-        surface: "rgb(var(--c-surface) / <alpha-value>)",
-        surface2: "rgb(var(--c-surface-2) / <alpha-value>)",
-        surface3: "rgb(var(--c-surface-3) / <alpha-value>)",
-        // Ink — text hierarchy (all ≥ 4.5:1 on surface except ink3)
-        ink0: "rgb(var(--c-ink-0) / <alpha-value>)",
-        ink1: "rgb(var(--c-ink-1) / <alpha-value>)",
-        ink2: "rgb(var(--c-ink-2) / <alpha-value>)",
-        ink3: "rgb(var(--c-ink-3) / <alpha-value>)",
-        // One accent, four semantic tones
-        accent: "rgb(var(--c-accent) / <alpha-value>)",
-        accentSoft: "rgb(var(--c-accent-soft) / <alpha-value>)",
-        ok: "rgb(var(--c-ok) / <alpha-value>)",
-        warn: "rgb(var(--c-warn) / <alpha-value>)",
-        danger: "rgb(var(--c-danger) / <alpha-value>)",
-        info: "rgb(var(--c-info) / <alpha-value>)",
+        // beautifului.dev vocabulary — neutral layers, ink scale, hover washes
+        canvas: rgb("--c-canvas"),
+        page: rgb("--c-canvas"),
+        rail: rgb("--c-rail"),
+        surface: rgb("--c-surface"),
+        inset: rgb("--c-inset"),
+        field: rgb("--c-field"),
+        hover: "var(--hover)",
+        "hover-2": "var(--hover-2)",
+        line: "var(--line)",
+        "line-strong": "var(--line-strong)",
+        ink: {
+          DEFAULT: rgb("--c-ink-0"),
+          2: rgb("--c-ink-1"),
+          3: rgb("--c-ink-2"),
+        },
+        accent: {
+          DEFAULT: rgb("--c-accent"),
+          ink: rgb("--c-accent-soft"),
+          tint: "var(--accent-tint)",
+        },
+        green: { DEFAULT: rgb("--c-ok"), tint: "var(--green-tint)" },
+        red: { DEFAULT: rgb("--c-danger"), tint: "var(--red-tint)" },
+        orange: { DEFAULT: rgb("--c-warn"), tint: "var(--orange-tint)" },
+
+        // Legacy aliases used across the app — same palette underneath
+        surface2: rgb("--c-field"),
+        surface3: rgb("--c-surface-3"),
+        ink0: rgb("--c-ink-0"),
+        ink1: rgb("--c-ink-1"),
+        ink2: rgb("--c-ink-2"),
+        ink3: rgb("--c-ink-3"),
+        accentSoft: rgb("--c-accent-soft"),
+        ok: rgb("--c-ok"),
+        warn: rgb("--c-warn"),
+        danger: rgb("--c-danger"),
+        info: rgb("--c-info"),
       },
       borderColor: {
-        DEFAULT: "rgb(255 255 255 / 0.08)",
+        DEFAULT: "var(--line)",
       },
       fontFamily: {
-        sans: [
-          '"Inter Variable"',
-          "Inter",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          '"Segoe UI"',
-          "Roboto",
-          "sans-serif",
-        ],
-        mono: [
-          '"JetBrains Mono Variable"',
-          '"JetBrains Mono"',
-          "ui-monospace",
-          "SFMono-Regular",
-          "Menlo",
-          "monospace",
-        ],
+        sans: ['"Inter Variable"', "Inter", "-apple-system", "BlinkMacSystemFont", '"Segoe UI"', "Roboto", "sans-serif"],
+        mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       fontSize: {
         "2xs": ["11px", { lineHeight: "16px" }],
@@ -58,23 +64,39 @@ export default {
       borderRadius: {
         sm: "6px",
         DEFAULT: "8px",
-        md: "10px",
+        md: "8px",
         lg: "14px",
         xl: "18px",
+        chip: "6px",
+        control: "8px",
+        card: "14px",
+        window: "12px",
       },
       boxShadow: {
-        card: "0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.4)",
-        pop: "0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 16px 48px -12px rgb(0 0 0 / 0.7), 0 4px 12px rgb(0 0 0 / 0.35)",
-        accent: "0 0 0 1px rgb(var(--c-accent) / 0.5), 0 6px 20px -6px rgb(var(--c-accent) / 0.55)",
+        hairline: "0 0 0 1px var(--line)",
+        btn: "0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.35)",
+        card: "0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 10px rgb(0 0 0 / 0.18)",
+        raised: "0 0 0 1px var(--line-strong), 0 4px 14px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.3)",
+        overlay: "0 0 0 1px var(--line-strong), 0 24px 60px -12px rgb(0 0 0 / 0.7), 0 8px 20px rgb(0 0 0 / 0.35)",
+        pop: "0 0 0 1px var(--line-strong), 0 24px 60px -12px rgb(0 0 0 / 0.7), 0 8px 20px rgb(0 0 0 / 0.35)",
+        accent: "0 0 0 1.5px rgb(var(--c-accent))",
       },
       transitionTimingFunction: {
-        out: "cubic-bezier(0.22, 1, 0.36, 1)",
-        "in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+        out: "cubic-bezier(0.23, 1, 0.32, 1)",
+        "in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+        snap: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
       transitionDuration: {
         fast: "120ms",
         base: "200ms",
         slow: "320ms",
+        400: "400ms",
+      },
+      spacing: {
+        4.5: "18px",
+        5.5: "22px",
+        6.5: "26px",
+        7.5: "30px",
       },
       screens: {
         wide: "1360px",

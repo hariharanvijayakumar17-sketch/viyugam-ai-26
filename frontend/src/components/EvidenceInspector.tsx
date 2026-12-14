@@ -17,6 +17,8 @@ import type { CandidateLead, ForensicCase } from "../types/forensic";
 import { useProtectedImage } from "../hooks/useProtectedImage";
 import { ConfidenceMeter, EmptyState, Skeleton } from "./agent/primitives";
 import { useToast } from "./ui/Toast";
+import { ScreenViewer } from "./beautiful/ScreenViewer";
+import { LoadingState } from "./beautiful/LoadingState";
 
 interface EvidenceInspectorProps {
   activeCase: ForensicCase;
@@ -84,10 +86,10 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
   return (
     <article className="card overflow-hidden" aria-label={`Evidence for ${lead.camera_id}`}>
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-3.5 py-2.5">
         <div className="min-w-0">
-          <h2 className="mono truncate text-sm font-medium text-ink0">{lead.camera_id}</h2>
-          <p className="truncate text-xs text-ink2">{lead.camera_name}</p>
+          <h2 className="mono truncate text-[13px] font-medium text-ink">{lead.camera_id}</h2>
+          <p className="truncate text-[12px] text-ink-3">{lead.camera_name}</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="seg" role="group" aria-label="Frame view">
@@ -113,7 +115,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
           <div className="seg" role="group" aria-label="Zoom">
             <button
               type="button"
-              className="seg-item w-8 px-0"
+              className="seg-item w-7 px-0"
               onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - 0.25).toFixed(2)))}
               disabled={zoom <= ZOOM_MIN}
               aria-label="Zoom out"
@@ -122,7 +124,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
             </button>
             <button
               type="button"
-              className="seg-item mono w-12 px-0 text-xs"
+              className="seg-item mono w-12 px-0 text-[11.5px]"
               onClick={() => setZoom(1)}
               aria-label="Reset zoom"
               title="Reset zoom"
@@ -131,7 +133,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
             </button>
             <button
               type="button"
-              className="seg-item w-8 px-0"
+              className="seg-item w-7 px-0"
               onClick={() => setZoom((z) => Math.min(ZOOM_MAX, +(z + 0.25).toFixed(2)))}
               disabled={zoom >= ZOOM_MAX}
               aria-label="Zoom in"
@@ -142,36 +144,72 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
         </div>
       </div>
 
-      {/* Frame stage */}
-      <div className="relative aspect-video overflow-auto bg-[#060608] bg-grid">
-        {frame.url ? (
-          <img
-            key={frame.url}
-            src={frame.url}
-            alt={`${showBoundingBoxes ? "Annotated" : "Raw uncropped"} evidence frame from ${lead.camera_id} at ${lead.calibrated_ist_ts || lead.raw_osd_ts}`}
-            style={{ transform: `scale(${zoom})` }}
-            className="animate-fade h-full w-full origin-center object-contain transition-transform duration-slow ease-out"
-          />
-        ) : frame.failed ? (
-          <div className="flex h-full items-center justify-center">
-            <EmptyState icon={ImageOff} title="Frame unavailable" hint="The evidence frame could not be loaded from the local store." />
+      {/* Frame stage — beautifului.dev Agent Screen: hover → Open → full viewer */}
+      <ScreenViewer
+        className="aspect-video bg-black"
+        disabled={!frame.url}
+        openLabel="Open frame"
+        title={lead.camera_id}
+        badges={
+          <>
+            <span className={`badge ${showBoundingBoxes ? "badge-accent" : ""}`}>{showBoundingBoxes ? "Overlay" : "Raw · uncropped"}</span>
+            <span className="mono hidden text-[11.5px] text-ink-3 sm:inline">{lead.calibrated_ist_ts || lead.raw_osd_ts}</span>
+          </>
+        }
+        controls={
+          <div className="seg" role="group" aria-label="Frame view">
+            <button type="button" className="seg-item" aria-pressed={!showBoundingBoxes} onClick={() => showBoundingBoxes && onToggleBoundingBoxes()}>
+              Raw
+            </button>
+            <button type="button" className="seg-item" aria-pressed={showBoundingBoxes} onClick={() => !showBoundingBoxes && onToggleBoundingBoxes()}>
+              Overlay
+            </button>
           </div>
-        ) : (
-          <Skeleton className="absolute inset-4 rounded-md" />
-        )}
-        {frame.loading && frame.url && (
-          <div className="progress-indeterminate absolute inset-x-0 top-0 h-0.5" aria-hidden="true" />
-        )}
-      </div>
+        }
+        media={
+          frame.url ? (
+            <img
+              src={frame.url}
+              alt={`${showBoundingBoxes ? "Annotated" : "Raw uncropped"} evidence frame from ${lead.camera_id}, full size`}
+              className="mx-auto block h-auto max-h-[calc(100vh-150px)] w-auto max-w-full object-contain"
+            />
+          ) : null
+        }
+      >
+        <div className="relative h-full w-full overflow-auto bg-grid">
+          {frame.url ? (
+            <img
+              key={frame.url}
+              src={frame.url}
+              alt={`${showBoundingBoxes ? "Annotated" : "Raw uncropped"} evidence frame from ${lead.camera_id} at ${lead.calibrated_ist_ts || lead.raw_osd_ts}`}
+              style={{ transform: `scale(${zoom})` }}
+              className="animate-fade h-full w-full origin-center object-contain transition-transform duration-slow ease-out"
+            />
+          ) : frame.failed ? (
+            <div className="flex h-full items-center justify-center">
+              <EmptyState icon={ImageOff} title="Frame unavailable" hint="The evidence frame could not be loaded from the local store." />
+            </div>
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <LoadingState label="Loading frame" timer={false} />
+            </div>
+          )}
+          {frame.loading && frame.url && (
+            <div className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1.5">
+              <LoadingState label="Loading" timer={false} variant="Dots" />
+            </div>
+          )}
+        </div>
+      </ScreenViewer>
 
       {/* Context */}
-      <div className="grid grid-cols-1 gap-px bg-white/[0.06] sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-px border-t border-line bg-line sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)]">
         <div className="bg-surface p-4">
           <div className="eyebrow mb-2.5 flex items-center gap-1.5">
             <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
             Reference
           </div>
-          <div className="flex aspect-[3/4] max-h-[200px] items-center justify-center overflow-hidden rounded-md bg-surface2 sm:max-h-none">
+          <div className="flex aspect-[3/4] max-h-[200px] items-center justify-center overflow-hidden rounded-control bg-inset shadow-hairline sm:max-h-none">
             {ref.url ? (
               <img src={ref.url} alt="Suspect reference photo" className="animate-fade h-full w-full object-contain" />
             ) : ref.failed || !activeCase.suspect_photo_path ? (
@@ -196,7 +234,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
             <ScoreRow label="Text query" engine="Tamil → EN" value={lead.text_score} />
             {lead.handoff && <ScoreRow label="Vehicle handoff" engine={lead.handoff.plate_validated} value={lead.handoff.handoff_confidence} />}
           </div>
-          <div className="mt-4 border-t border-white/[0.06] pt-3">
+          <div className="mt-4 border-t border-line pt-3">
             <div className="mb-1.5 flex items-center justify-between text-sm">
               <span className="font-medium text-ink0">Fused confidence</span>
               <span className="text-xs text-ink2">gate 0.90</span>
@@ -207,7 +245,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
       </div>
 
       {/* Provenance */}
-      <div className="grid grid-cols-1 gap-px border-t border-white/[0.06] bg-white/[0.06]">
+      <div className="grid grid-cols-1 gap-px border-t border-line bg-line">
         <div className="flex items-start gap-3 bg-surface p-4">
           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden="true" />
           <div className="min-w-0 text-sm">
@@ -251,7 +289,7 @@ export const EvidenceInspector: React.FC<EvidenceInspectorProps> = ({
       </div>
 
       {lead.handoff && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[0.06] px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-4 py-3 text-sm">
           <span className="flex items-center gap-2 font-medium text-ink0">
             <Car className="h-4 w-4 text-accentSoft" aria-hidden="true" />
             <span className="mono">{lead.handoff.plate_validated}</span>

@@ -1,4 +1,6 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useId, useState } from "react";
+import { LoaderGrid, ShimmerLabel, formatElapsed, useElapsed } from "../beautiful/LoadingState";
+import { RingSpinner } from "../beautiful/ThinkingState";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -17,7 +19,7 @@ import {
 
 export const BrandMark: React.FC<{ size?: number }> = ({ size = 32 }) => (
   <span
-    className="relative inline-flex shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-accent to-[#6d3fe0]"
+    className="relative inline-flex shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-accent to-[#1f6fd6]"
     style={{ width: size, height: size }}
     aria-hidden="true"
   >
@@ -93,8 +95,8 @@ export const Spinner: React.FC<{ className?: string; label?: string }> = ({
     aria-label={label}
     aria-hidden={label ? undefined : true}
   >
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
-    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2.5" />
+    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
   </svg>
 );
 
@@ -129,7 +131,7 @@ export const ConfidenceMeter: React.FC<{
   return (
     <div className="flex items-center gap-2.5">
       <div
-        className={`relative flex-1 overflow-hidden rounded-full bg-white/[0.07] ${size === "md" ? "h-2" : "h-1.5"}`}
+        className={`relative flex-1 overflow-hidden rounded-full bg-field ${size === "md" ? "h-2" : "h-1.5"}`}
         role="meter"
         aria-valuemin={0}
         aria-valuemax={1}
@@ -142,7 +144,7 @@ export const ConfidenceMeter: React.FC<{
         />
         {threshold < 1 && (
           <div
-            className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white/70"
+            className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ink/70"
             style={{ left: `${threshold * 100}%` }}
             title={`Officer gate threshold ${threshold.toFixed(2)}`}
           />
@@ -165,9 +167,9 @@ export const ToolChip: React.FC<{ icon?: LucideIcon; label: string; detail?: str
   detail,
 }) => (
   <span className="chip mono">
-    <Icon className="h-3 w-3 text-accentSoft" aria-hidden="true" />
-    <span className="text-ink0">{label}</span>
-    {detail && <span className="text-ink2">{detail}</span>}
+    <Icon className="h-3 w-3 text-ink-3" aria-hidden="true" />
+    <span className="text-ink">{label}</span>
+    {detail && <span className="text-ink-3">{detail}</span>}
   </span>
 );
 
@@ -190,8 +192,8 @@ export const ThinkingTrace: React.FC<{
   return (
     <div className="relative pl-8">
       {/* timeline rail */}
-      {!isLast && <span className="absolute bottom-0 left-[11px] top-7 w-px bg-white/[0.08]" aria-hidden="true" />}
-      <span className="absolute left-0 top-2 flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.1] bg-surface2">
+      {!isLast && <span className="absolute bottom-0 left-[11px] top-7 w-px bg-line" aria-hidden="true" />}
+      <span className="absolute left-0 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-field shadow-hairline">
         <StageIcon status={status} className="h-3.5 w-3.5" />
       </span>
       <button
@@ -199,7 +201,7 @@ export const ThinkingTrace: React.FC<{
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={bodyId}
-        className="flex min-h-[40px] w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors duration-fast hover:bg-white/[0.03]"
+        className="flex min-h-[40px] w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors duration-fast hover:bg-hover"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-ink0">
@@ -229,7 +231,8 @@ export const ThinkingTrace: React.FC<{
 };
 
 /* ------------------------------------------------------------------ */
-/* Agent loader — working state with elapsed timer                     */
+/* Agent loader — beautifului.dev LoadingState (pixel grid + shimmer   */
+/* label + elapsed) over a Steps trace of the stages in flight         */
 /* ------------------------------------------------------------------ */
 
 export const AgentLoader: React.FC<{ label: string; hint?: string; steps?: string[] }> = ({
@@ -237,46 +240,41 @@ export const AgentLoader: React.FC<{ label: string; hint?: string; steps?: strin
   hint,
   steps,
 }) => {
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    const start = Date.now();
-    const id = window.setInterval(() => setElapsed((Date.now() - start) / 1000), 100);
-    return () => window.clearInterval(id);
-  }, []);
-  const activeStep = steps?.length ? Math.min(steps.length - 1, Math.floor(elapsed / 0.6)) : -1;
+  const elapsed = useElapsed();
+  // Stage progress is not streamed by the API, so steps advance on a gentle cadence
+  // and the last one keeps spinning until the real response lands.
+  const activeStep = steps?.length ? Math.min(steps.length - 1, Math.floor(elapsed / 0.7)) : -1;
   return (
-    <div className="inset animate-enter p-4" role="status" aria-live="polite">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-sm font-medium text-ink0">
-          <Spinner />
-          <span>{label}</span>
-          <span className="animate-blink inline-block h-4 w-[3px] rounded-full bg-accent" aria-hidden="true" />
-        </div>
-        <span className="mono text-xs text-ink2">{elapsed.toFixed(1)}s</span>
+    <div className="animate-enter" role="status" aria-live="polite">
+      <div className="flex items-center gap-2.5">
+        <LoaderGrid />
+        <ShimmerLabel>{label}</ShimmerLabel>
+        <span className="mono text-[12px] text-ink-3">{formatElapsed(elapsed)}</span>
       </div>
-      <div className="progress-indeterminate mt-3 h-1 rounded-full bg-white/[0.06]" aria-hidden="true" />
       {steps && (
-        <ol className="mt-3 flex flex-wrap gap-1.5" aria-hidden="true">
-          {steps.map((s, i) => (
-            <li
-              key={s}
-              className={`chip transition-colors duration-base ${
-                i < activeStep ? "text-ok" : i === activeStep ? "border-accent/40 text-ink0" : "text-ink3"
-              }`}
-            >
-              {i < activeStep ? (
-                <CheckCircle2 className="h-3 w-3" />
-              ) : i === activeStep ? (
-                <Spinner className="h-3 w-3" />
-              ) : (
-                <Circle className="h-3 w-3" />
-              )}
-              {s}
-            </li>
-          ))}
-        </ol>
+        <div className="relative ml-[5px] mt-2 pl-4" aria-hidden="true">
+          <span className="absolute bottom-1 left-[3px] top-0 w-px bg-line" />
+          <ol className="grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-4">
+            {steps.slice(0, activeStep + 1).map((s, i) => (
+              <li
+                key={s}
+                className="flex h-7 items-center gap-2 text-[12.5px]"
+                style={{ animation: "fade-up 320ms cubic-bezier(0.23,1,0.32,1) both" }}
+              >
+                {i < activeStep ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                ) : (
+                  <RingSpinner />
+                )}
+                <span className={i < activeStep ? "text-ink-2" : "font-medium text-ink"}>{s}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
-      {hint && <div className="mt-2.5 text-xs text-ink2">{hint}</div>}
+      {hint && <div className="mt-2.5 text-xs text-ink-3">{hint}</div>}
     </div>
   );
 };
@@ -310,22 +308,22 @@ export const EmptyState: React.FC<{
   hint?: React.ReactNode;
   action?: React.ReactNode;
 }> = ({ icon: Icon, title, hint, action }) => (
-  <div className="animate-fade flex flex-col items-center gap-2 px-6 py-10 text-center">
-    <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-surface2">
-      <Icon className="h-[18px] w-[18px] text-ink2" aria-hidden="true" />
+  <div className="animate-fade flex flex-col items-center gap-1 px-6 py-9 text-center">
+    <span className="mb-1.5 flex size-8 items-center justify-center rounded-control bg-inset text-ink-3 shadow-hairline">
+      <Icon className="h-[15px] w-[15px]" aria-hidden="true" />
     </span>
-    <div className="text-sm font-medium text-ink0">{title}</div>
-    {hint && <div className="max-w-xs text-sm text-ink2">{hint}</div>}
+    <div className="text-[13px] font-medium text-ink">{title}</div>
+    {hint && <div className="max-w-xs text-[12px] text-ink-3">{hint}</div>}
     {action && <div className="mt-2">{action}</div>}
   </div>
 );
 
 type BannerTone = "ok" | "warn" | "danger" | "info";
 const BANNER: Record<BannerTone, { cls: string; icon: LucideIcon }> = {
-  ok: { cls: "border-ok/25 bg-ok/[0.07] text-ok", icon: CheckCircle2 },
-  warn: { cls: "border-warn/25 bg-warn/[0.07] text-warn", icon: AlertTriangle },
-  danger: { cls: "border-danger/25 bg-danger/[0.08] text-danger", icon: XCircle },
-  info: { cls: "border-info/25 bg-info/[0.07] text-info", icon: Info },
+  ok: { cls: "bg-green-tint text-green", icon: CheckCircle2 },
+  warn: { cls: "bg-orange-tint text-orange", icon: AlertTriangle },
+  danger: { cls: "bg-red-tint text-red", icon: XCircle },
+  info: { cls: "bg-accent-tint text-accent-ink", icon: Info },
 };
 
 export const Banner: React.FC<{
@@ -338,11 +336,11 @@ export const Banner: React.FC<{
 }> = ({ tone, title, children, icon, action, role }) => {
   const Icon = icon ?? BANNER[tone].icon;
   return (
-    <div className={`flex items-start gap-3 rounded-md border px-3.5 py-3 ${BANNER[tone].cls}`} role={role}>
+    <div className={`flex items-start gap-3 rounded-card px-3.5 py-3 ${BANNER[tone].cls}`} role={role}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <div className="min-w-0 flex-1 text-sm">
+      <div className="min-w-0 flex-1 text-[13px]">
         {title && <div className="font-medium">{title}</div>}
-        {children && <div className={title ? "mt-0.5 text-ink1" : "text-ink1"}>{children}</div>}
+        {children && <div className={title ? "mt-0.5 text-ink-2" : "text-ink-2"}>{children}</div>}
       </div>
       {action}
     </div>

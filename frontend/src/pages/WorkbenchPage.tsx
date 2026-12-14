@@ -45,6 +45,8 @@ import { Banner, ConfidenceMeter, EmptyState, Skeleton, Spinner, VerdictPill } f
 import { CommandPalette, type PaletteCommand } from "../components/ui/CommandPalette";
 import { useToast } from "../components/ui/Toast";
 import { useHotkeys } from "../hooks/useHotkeys";
+import { GlideMenu } from "../components/beautiful/GlideMenu";
+import { LoadingState } from "../components/beautiful/LoadingState";
 
 interface WorkbenchPageProps {
   activeCase: ForensicCase;
@@ -454,7 +456,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                   className="card flex max-h-[420px] flex-col overflow-hidden lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start"
                   aria-labelledby="queue-title"
                 >
-                  <div className="space-y-3 border-b border-white/[0.06] p-3">
+                  <div className="space-y-3 border-b border-line p-3">
                     <div className="flex items-center justify-between px-1">
                       <h2 id="queue-title" className="text-sm font-semibold">
                         Lead queue
@@ -481,10 +483,8 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                           type="button"
                           onClick={() => setLeadFilter(f.id)}
                           aria-pressed={leadFilter === f.id}
-                          className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-fast ${
-                            leadFilter === f.id
-                              ? "border-accent/40 bg-accent/15 text-ink0"
-                              : "border-white/[0.08] text-ink2 hover:border-white/[0.16] hover:text-ink0"
+                          className={`inline-flex h-6.5 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.96] ${
+                            leadFilter === f.id ? "bg-surface text-ink shadow-btn" : "text-ink-3 hover:bg-hover hover:text-ink-2"
                           }`}
                         >
                           {f.label}
@@ -529,7 +529,8 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                         }
                       />
                     ) : (
-                      <ul ref={queueRef} className="space-y-0.5 p-1.5" aria-label="Leads">
+                      <GlideMenu className="group/glide p-1.5" highlightClassName="rounded-[10px] bg-hover">
+                      <ul ref={queueRef} className="relative z-10 space-y-0.5" aria-label="Leads">
                         {filteredLeads.map((ld, i) => {
                           const selected = ld.lead_id === selectedId;
                           return (
@@ -537,10 +538,11 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                               <button
                                 type="button"
                                 data-lead={ld.lead_id}
+                                data-menu-row
                                 onClick={() => setSelectedId(ld.lead_id)}
                                 aria-current={selected ? "true" : undefined}
-                                className={`relative w-full rounded-md p-3 text-left transition-colors duration-fast ${
-                                  selected ? "bg-white/[0.07]" : "hover:bg-white/[0.035]"
+                                className={`relative w-full rounded-[10px] p-3 text-left transition-[background-color,transform] duration-150 active:scale-[0.99] ${
+                                  selected ? "bg-hover-2 shadow-hairline" : ""
                                 }`}
                               >
                                 {selected && (
@@ -571,9 +573,10 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                           );
                         })}
                       </ul>
+                      </GlideMenu>
                     )}
                   </div>
-                  <div className="hidden items-center gap-1.5 border-t border-white/[0.06] px-4 py-2.5 text-xs text-ink2 lg:flex">
+                  <div className="hidden items-center gap-1.5 border-t border-line px-4 py-2.5 text-xs text-ink2 lg:flex">
                     <kbd className="kbd">J</kbd>
                     <kbd className="kbd">K</kbd>
                     <span>to move</span>
@@ -587,7 +590,7 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                 <div className="flex min-w-0 flex-col gap-5">
                   {booting ? (
                     <div className="card space-y-4 p-4">
-                      <Skeleton className="h-5 w-48" />
+                      <LoadingState label="Loading case workspace" />
                       <Skeleton className="aspect-video w-full" />
                       <Skeleton className="h-24 w-full" />
                     </div>
@@ -608,6 +611,16 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
                         onReasonNoteChange={setReasonNote}
                         onVerdict={handleVerdict}
                         submitting={submitting}
+                        position={
+                          currentLead && filteredLeads.some((l) => l.lead_id === currentLead.lead_id)
+                            ? {
+                                index: filteredLeads.findIndex((l) => l.lead_id === currentLead.lead_id) + 1,
+                                total: filteredLeads.length,
+                              }
+                            : undefined
+                        }
+                        onPrev={() => stepLead(-1)}
+                        onNext={() => stepLead(1)}
                       />
                     </>
                   )}
@@ -625,7 +638,25 @@ export const WorkbenchPage: React.FC<WorkbenchPageProps> = ({
 
           {view === "run" &&
             (pipeline && pipeline.stages.length ? (
-              <RunTrace stages={pipeline.stages} overallStatus={pipeline.overall_status} />
+              <RunTrace
+                stages={pipeline.stages}
+                overallStatus={pipeline.overall_status}
+                facts={
+                  booting
+                    ? undefined
+                    : {
+                        leads: leads.length,
+                        open: leads.filter((l) => l.officer_verdict === "PENDING").length,
+                        held: leads.filter((l) => l.gate_status === "HOLD_MANUAL_REVIEW").length,
+                        clips: clips.length,
+                        maxDriftSec: driftOffsets.length
+                          ? driftOffsets.reduce((m, o) => (Math.abs(o.estimated_offset_sec) > Math.abs(m) ? o.estimated_offset_sec : m), 0)
+                          : null,
+                        anomalies: gis?.summary.anomaly_count ?? 0,
+                      }
+                }
+                onNavigate={(v) => navigate(v as View)}
+              />
             ) : (
               <div className="card">
                 <EmptyState icon={Bot} title="No agent run recorded" hint="Run the pipeline for this case to see its reasoning trace." />

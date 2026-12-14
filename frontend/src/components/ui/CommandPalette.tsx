@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CornerDownLeft, Search, type LucideIcon } from "lucide-react";
+import { GlideMenu } from "../beautiful/GlideMenu";
 
 export interface PaletteCommand {
   id: string;
@@ -113,9 +114,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         aria-modal="true"
         aria-label="Command palette"
         onKeyDown={onKeyDown}
-        className="animate-pop relative w-full max-w-xl overflow-hidden rounded-xl border border-white/[0.1] bg-surface shadow-pop"
+        className="animate-pop relative w-full max-w-xl overflow-hidden rounded-card bg-surface shadow-overlay"
       >
-        <div className="flex items-center gap-3 border-b border-white/[0.07] px-4">
+        <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="h-4 w-4 shrink-0 text-ink2" aria-hidden="true" />
           <input
             ref={inputRef}
@@ -123,7 +124,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a command or search…"
-            className="h-12 flex-1 bg-transparent text-base text-ink0 outline-none placeholder:text-ink3 focus-visible:outline-none"
+            className="h-11 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-3 focus-visible:outline-none"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -134,12 +135,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <kbd className="kbd">Esc</kbd>
         </div>
 
-        <div ref={listRef} id={listId} role="listbox" className="max-h-[52vh] overflow-y-auto p-2">
+        <div ref={listRef} id={listId} role="listbox" className="max-h-[52vh] overflow-y-auto p-1.5">
           {filtered.length === 0 && (
-            <div className="px-3 py-8 text-center text-sm text-ink2">
-              No command matches “{query}”.
+            <div className="flex flex-col items-center justify-center gap-1 px-4 py-8" style={{ animation: "fade-in 250ms ease-out both" }}>
+              <span className="mb-1.5 flex size-8 items-center justify-center rounded-control bg-inset text-ink-3 shadow-hairline">
+                <Search className="h-[15px] w-[15px]" aria-hidden="true" />
+              </span>
+              <span className="text-[13px] font-medium text-ink">No results found</span>
+              <span className="text-[12px] text-ink-3">No command matches “{query}”. Adjust your search to try again.</span>
             </div>
           )}
+          <GlideMenu role="presentation" activeIndex={filtered.length ? active : undefined} highlightClassName="rounded-[6px] bg-hover-2">
           {filtered.map((cmd, idx) => {
             const header = cmd.group !== lastGroup ? cmd.group : null;
             lastGroup = cmd.group;
@@ -147,17 +153,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             const isActive = idx === active;
             return (
               <React.Fragment key={cmd.id}>
-                {header && <div className="eyebrow px-3 pb-1.5 pt-3 first:pt-1">{header}</div>}
+                {header && <div className="relative z-10 px-2.5 pb-1 pt-3 text-[11.5px] font-medium text-ink-3 first:pt-1">{header}</div>}
                 <div
                   id={`${listId}-${cmd.id}`}
                   role="option"
                   aria-selected={isActive}
                   aria-disabled={cmd.disabled || undefined}
                   data-idx={idx}
+                  data-menu-row
                   onMouseMove={() => setActive(idx)}
                   onClick={() => runAt(idx)}
-                  className={`flex h-10 cursor-pointer items-center gap-3 rounded-md px-3 text-sm transition-colors duration-fast ${
-                    isActive ? "bg-white/[0.07] text-ink0" : "text-ink1"
+                  className={`relative z-10 flex h-9 cursor-pointer items-center gap-2.5 rounded-[6px] px-2.5 text-[13px] transition-colors duration-100 ${
+                    isActive ? "text-ink" : "text-ink-2"
                   } ${cmd.disabled ? "cursor-not-allowed opacity-40" : ""}`}
                 >
                   <Icon
@@ -173,9 +180,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               </React.Fragment>
             );
           })}
+          </GlideMenu>
         </div>
 
-        <div className="flex items-center gap-4 border-t border-white/[0.07] px-4 py-2.5 text-xs text-ink2">
+        <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-ink2">
           <span className="flex items-center gap-1.5">
             <kbd className="kbd">↑</kbd>
             <kbd className="kbd">↓</kbd> navigate
