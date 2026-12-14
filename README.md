@@ -16,7 +16,7 @@ VIYUGAM AI is an autonomous forensic agent purpose-built for Indian law enforcem
 | **Tool chips** | Compact, auditable record of every engine call (detector, ArcFace, ANPR, RANSAC, …) |
 | **Recommendation cards** | Fused-confidence meter per lead with an explicit accept / manual-review proposal |
 | **Approval cards** | Nothing under the 0.90 gate is final until a human rules — Accept / Flag / Reject |
-| **Command bar** | `/accept`, `/flag`, `/reject`, `/next`, `/boxes`, `/export-pdf` + full keyboard workflow |
+| **Command palette** | `⌘K` or `/` for every action; single-key workflow `A` accept · `F` flag · `R` reject · `J`/`K` move · `B` overlay · `1`–`5` views |
 | **Custody ledger** | RFC 6962 Merkle roots + append-only hash-chained audit log, verified on every read |
 
 ---
@@ -97,7 +97,7 @@ Open the workbench, sign in with administrator-provisioned credentials, and eith
 ┌─────────────────────────────┐   127.0.0.1:8080   ┌──────────────────────────────┐
 │  React + Tailwind console   │◄──────────────────►│  FastAPI backend             │
 │  thinking traces · approval │   Nginx (strict    │  RBAC · orchestrator · SSE   │
-│  cards · command bar · GIS  │   CSP, no egress)  │  SQLite custody ledger       │
+│  cards · cmd palette · GIS  │   CSP, no egress)  │  SQLite custody ledger       │
 └─────────────────────────────┘                    └──────────────┬───────────────┘
                                                                   │ internal bridge
 ┌─────────────────────────────┐                    ┌──────────────▼───────────────┐
@@ -123,8 +123,11 @@ backend/
   engines/             Swappable detector / Re-ID / ANPR / translation adapters
   services/            auth_rbac (HS256 + PBKDF2), orchestrator (run + SSE)
 frontend/src/
-  components/agent/    Agentic UI kit: primitives, sidebar, prompt bar
-  components/          Run trace, evidence inspector, approval dock, GIS, drift, custody
+  components/agent/    Agentic UI kit: primitives, app shell (sidebar + mobile drawer)
+  components/ui/       Command palette, toasts
+  components/          Run trace, evidence inspector, approval card, GIS, drift, custody
+  hooks/               Safe hotkeys, protected evidence image loader
+  styles/tokens.css    Design tokens, components and motion (reduced-motion aware)
   pages/               FIR login · mission launch · agent workbench
 scripts/               Offline asset prefetch, synthetic case generator
 docs/SECURITY.md       Secret handling, air-gap posture, reporting

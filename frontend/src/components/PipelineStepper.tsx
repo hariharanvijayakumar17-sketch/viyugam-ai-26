@@ -1,12 +1,7 @@
-import React, { useState } from "react";
-import { Bot, ChevronDown, ListTree, Wrench } from "lucide-react";
+import React from "react";
+import { ArrowRight, Bot, Wrench } from "lucide-react";
 import type { PipelineStageState } from "../types/forensic";
-import { ConfidenceMeter, StageIcon, StatusDot, ThinkingTrace, ToolChip } from "./agent/primitives";
-
-interface PipelineStepperProps {
-  stages: PipelineStageState[];
-  overallStatus?: string;
-}
+import { StageIcon, StatusDot, ThinkingTrace, ToolChip, toAgentStatus } from "./agent/primitives";
 
 /** Agent tool mapping per pipeline stage (tool-chip language). */
 const STAGE_TOOLS: Record<number, Array<{ label: string; detail: string }>> = {
@@ -45,134 +40,144 @@ const STAGE_TOOLS: Record<number, Array<{ label: string; detail: string }>> = {
   ],
 };
 
-/**
- * Agent Run trace: the 8-stage pipeline rendered as an agentic task-row +
- * thinking-trace timeline with per-stage tool chips.
- */
-export const PipelineStepper: React.FC<PipelineStepperProps> = ({ stages, overallStatus }) => {
-  const [expanded, setExpanded] = useState(false);
-  if (!stages.length) return null;
-
+function summarize(stages: PipelineStageState[], overallStatus?: string) {
   const done = stages.filter((s) => s.status === "COMPLETED").length;
   const failed = stages.filter((s) => s.status === "FAILED").length;
   const running = stages.find((s) => s.status === "RUNNING");
   const totalMs = stages.reduce((acc, s) => acc + (s.elapsed_ms || 0), 0);
+  const message =
+    failed > 0
+      ? `${failed} stage${failed > 1 ? "s" : ""} failed. Officer review required.`
+      : running
+      ? `Working on ${running.label}…`
+      : overallStatus === "COMPLETED"
+      ? "Complete · leads queued for officer review"
+      : `Run status: ${overallStatus || "unknown"}`;
+  const status = failed ? "FAILED" : running ? "RUNNING" : done === stages.length ? "COMPLETED" : "PENDING";
+  return { done, failed, running, totalMs, message, status: status as ReturnType<typeof toAgentStatus> };
+}
 
+function fmtMs(ms: number) {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms.toFixed(0)} ms`;
+}
+
+/** Compact run summary: one row of stage pills + link to the full trace. */
+export const RunSummary: React.FC<{
+  stages: PipelineStageState[];
+  overallStatus?: string;
+  onOpenTrace: () => void;
+}> = ({ stages, overallStatus, onOpenTrace }) => {
+  if (!stages.length) return null;
+  const s = summarize(stages, overallStatus);
   return (
-    <div className="agent-card mx-3 mt-3 overflow-hidden !shadow-none">
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        className="flex w-full flex-wrap items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-white/[0.02]"
-      >
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-agent/50 bg-agent/15">
-          <Bot className="h-4 w-4 text-agentSoft" />
+    <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex min-w-0 items-center gap-3 sm:w-[300px] sm:shrink-0">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-accent/30 bg-accent/10">
+          <Bot className="h-4 w-4 text-accentSoft" aria-hidden="true" />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[12px] font-bold text-ink0">
-            Agent Run · 8-Stage Forensic Pipeline{" "}
-            <span className="font-forensic-mono font-medium text-ink2">
-              {done}/{stages.length} stages
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <StatusDot status={s.status} />
+            Agent run
+            <span className="mono text-xs text-ink2">
+              {s.done}/{stages.length} · {fmtMs(s.totalMs)}
             </span>
-          </span>
-          <span className="block truncate text-[11px] text-ink1">
-            {failed > 0
-              ? `${failed} stage${failed > 1 ? "s" : ""} failed — officer review required`
-              : running
-              ? `Working · ${running.label}…`
-              : overallStatus === "COMPLETED"
-              ? "Run complete — leads queued for officer gate"
-              : "Run status: " + (overallStatus || "UNKNOWN")}
-          </span>
-        </span>
-        <span className="font-forensic-mono text-[11px] text-ink2">
-          {(totalMs / 1000).toFixed(1)}s
-        </span>
-        <span className="hidden w-36 sm:block" title="Stage completion">
-          <ConfidenceMeter value={stages.length ? done / stages.length : 0} threshold={1} showValue={false} />
-        </span>
-        <ChevronDown
-          className={`h-4 w-4 text-ink2 transition-transform ${expanded ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {/* Collapsed task-row strip */}
-      {!expanded && (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-t border-white/10 px-3.5 py-2">
-          {stages.map((st) => (
-            <span
-              key={st.stage_num}
-              title={`S${st.stage_num} ${st.label} — ${st.status}${st.elapsed_ms ? ` (${st.elapsed_ms.toFixed(0)} ms)` : ""}`}
-              className={`flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-semibold ${
-                st.status === "COMPLETED"
-                  ? "border-signal/30 bg-signal/10 text-signal"
-                  : st.status === "FAILED"
-                  ? "border-reject/30 bg-reject/10 text-reject"
-                  : st.status === "RUNNING"
-                  ? "border-agent/40 bg-agent/10 text-agentSoft"
-                  : "border-white/10 bg-black/30 text-ink2"
-              }`}
-            >
-              <StatusDot
-                status={
-                  st.status === "COMPLETED"
-                    ? "COMPLETED"
-                    : st.status === "FAILED"
-                    ? "FAILED"
-                    : st.status === "RUNNING"
-                    ? "RUNNING"
-                    : "PENDING"
-                }
-                pulse
-              />
-              S{st.stage_num} {st.label}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Expanded thinking traces */}
-      {expanded && (
-        <div className="agent-fade-up space-y-2 border-t border-white/10 p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-ink2">
-            <ListTree className="h-3.5 w-3.5" />
-            <span>Thinking trace · expandable steps</span>
           </div>
-          {stages.map((st) => (
-            <ThinkingTrace
-              key={st.stage_num}
-              title={`Stage ${st.stage_num} — ${st.label}`}
-              subtitle={st.detail || st.status}
-              elapsed={st.elapsed_ms > 0 ? `${st.elapsed_ms.toFixed(0)} ms` : st.status}
-              status={
+          <div className="truncate text-xs text-ink2">{s.message}</div>
+        </div>
+      </div>
+
+      <ol className="flex min-w-0 flex-1 gap-1" aria-label="Pipeline stages">
+        {stages.map((st) => (
+          <li
+            key={st.stage_num}
+            className="group relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]"
+            title={`S${st.stage_num} ${st.label} · ${st.status}${st.elapsed_ms ? ` · ${fmtMs(st.elapsed_ms)}` : ""}`}
+          >
+            <span className="sr-only">
+              Stage {st.stage_num} {st.label}: {st.status.toLowerCase()}
+            </span>
+            <span
+              className={`meter-fill absolute inset-0 rounded-full ${
                 st.status === "COMPLETED"
-                  ? "COMPLETED"
+                  ? "bg-ok"
                   : st.status === "FAILED"
-                  ? "FAILED"
+                  ? "bg-danger"
                   : st.status === "RUNNING"
-                  ? "RUNNING"
-                  : "PENDING"
-              }
-              defaultOpen={st.status === "FAILED" || st.status === "RUNNING"}
-            >
-              <div className="space-y-2">
-                <div className="flex items-start gap-2">
-                  <StageIcon status={st.status} />
-                  <p className="flex-1 leading-relaxed">
-                    {st.detail || "No agent notes recorded for this stage."}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Wrench className="h-3 w-3 text-ink2" />
+                  ? "bg-accent"
+                  : "bg-transparent"
+              }`}
+              style={{ transform: `scaleX(${st.status === "PENDING" ? 0 : 1})`, transitionDelay: `${st.stage_num * 60}ms` }}
+              aria-hidden="true"
+            />
+          </li>
+        ))}
+      </ol>
+
+      <button type="button" onClick={onOpenTrace} className="btn btn-ghost btn-sm shrink-0 self-start sm:self-auto">
+        View trace
+        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+};
+
+/** Full thinking trace: every stage as an expandable reasoning step. */
+export const RunTrace: React.FC<{ stages: PipelineStageState[]; overallStatus?: string }> = ({
+  stages,
+  overallStatus,
+}) => {
+  const s = summarize(stages, overallStatus);
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          { label: "Stages complete", value: `${s.done}/${stages.length}` },
+          { label: "Wall time", value: fmtMs(s.totalMs) },
+          { label: "Failed", value: String(s.failed), tone: s.failed ? "text-danger" : "text-ink0" },
+          { label: "Status", value: overallStatus || "—" },
+        ].map((k, i) => (
+          <div key={k.label} className="card animate-enter p-4" style={{ "--i": i } as React.CSSProperties}>
+            <div className="text-xs text-ink2">{k.label}</div>
+            <div className={`mono mt-1 text-xl font-medium ${k.tone ?? "text-ink0"}`}>{k.value}</div>
+          </div>
+        ))}
+      </div>
+
+      <section className="card" aria-labelledby="trace-title">
+        <div className="card-header">
+          <div>
+            <h2 id="trace-title" className="text-sm font-semibold">
+              Thinking trace
+            </h2>
+            <p className="text-xs text-ink2">{s.message}</p>
+          </div>
+          <StageIcon status={s.status} />
+        </div>
+        <div className="p-3 sm:p-4">
+          {stages.map((st, i) => (
+            <div key={st.stage_num} className="animate-enter" style={{ "--i": i } as React.CSSProperties}>
+              <ThinkingTrace
+                index={st.stage_num}
+                title={st.label}
+                subtitle={st.detail || st.status.toLowerCase()}
+                elapsed={st.elapsed_ms > 0 ? fmtMs(st.elapsed_ms) : undefined}
+                status={toAgentStatus(st.status)}
+                defaultOpen={st.status === "FAILED" || st.status === "RUNNING"}
+                isLast={i === stages.length - 1}
+              >
+                <p className="leading-relaxed">{st.detail || "No agent notes recorded for this stage."}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <Wrench className="h-3.5 w-3.5 text-ink2" aria-label="Tools called" />
                   {(STAGE_TOOLS[st.stage_num] ?? []).map((t) => (
                     <ToolChip key={t.label} label={t.label} detail={t.detail} />
                   ))}
                 </div>
-              </div>
-            </ThinkingTrace>
+              </ThinkingTrace>
+            </div>
           ))}
         </div>
-      )}
+      </section>
     </div>
   );
 };

@@ -1,156 +1,276 @@
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { AlertTriangle, MapPin, Navigation, Route } from "lucide-react";
+import { AlertTriangle, Car, Gauge, MapPin, Route, Timer } from "lucide-react";
 import type { GisPayload } from "../types/forensic";
-import { SectionHeader } from "./agent/primitives";
+import { Banner, EmptyState, Stat } from "./agent/primitives";
 
 interface TrailMapPanelProps {
   gis: GisPayload | null;
   selectedCameraId?: string;
+  /** compact = side panel in review; full = dedicated GIS view */
+  variant?: "compact" | "full";
 }
 
 const DARK_GRID_TILE =
   "data:image/svg+xml;charset=utf-8," +
   encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#0B1122"/><path d="M0 0H256M0 64H256M0 128H256M0 192H256M0 0V256M64 0V256M128 0V256M192 0V256" stroke="rgba(148,163,255,0.18)" stroke-width="1"/></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#E5E5E0"/><path d="M0 0H256M0 64H256M0 128H256M0 192H256M0 0V256M64 0V256M128 0V256M192 0V256" stroke="rgba(0,0,0,0.06)" stroke-width="1"/></svg>`
   );
 
-export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCameraId }) => {
-  const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
+const ACCENT = "#8B5CF6";
+const WARN = "#FBBF24";
 
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+}
+
+function fmtSpan(sec: number) {
+  const m = Math.floor(sec / 60);
+  const s = Math.round(sec % 60);
+  return m ? `${m}m ${s}s` : `${s}s`;
+}
+
+/**
+ * Offline corridor map. The Leaflet map is created once and only its layers
+ * are swapped when data or selection changes — re-creating it on every lead
+ * change was what threw "_leaflet_pos" errors mid-animation.
+ */
+export const TrailMapPanel: React.FC<TrailMapPanelProps> = ({ gis, selectedCameraId, variant = "compact" }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const layerRef = useRef<L.LayerGroup | null>(null);
+  const markersRef = useRef<Map<string, L.CircleMarker>>(new Map());
+
+  // Create the map exactly once.
   useEffect(() => {
-    if (!mapContainerRef.current) return;
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.remove();
-      mapInstanceRef.current = null;
-    }
-
-    const defaultCenter: [number, number] = [10.824, 78.7045];
-    const map = L.map(mapContainerRef.current, {
-      center: defaultCenter,
+    if (!containerRef.current || mapRef.current) return;
+    const map = L.map(containerRef.current, {
+      center: [10.824, 78.7045],
       zoom: 12,
       attributionControl: false,
+      zoomAnimation: true,
+      keyboard: true,
     });
-    mapInstanceRef.current = map;
-
-    // STRICTLY LOCAL OFFLINE TILES ONLY — ZERO EXTERNAL TILE FETCHES
+    // STRICTLY LOCAL OFFLINE TILES — zero external tile fetches.
     L.tileLayer("/tiles/{z}/{x}/{y}.png", {
       minZoom: 10,
       maxZoom: 16,
+      minNativeZoom: 11,
+      maxNativeZoom: 13,
       errorTileUrl: DARK_GRID_TILE,
     }).addTo(map);
+    layerRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
 
-    if (gis && gis.timeline_ist.length > 0) {
-      const coords: [number, number][] = [];
-      gis.timeline_ist.forEach((node, idx) => {
-        const pt: [number, number] = [node.latitude, node.longitude];
-        coords.push(pt);
-        const isToll = node.node_type === "FASTAG_TOLL_PLAZA";
-        const isSelected = node.node_id === selectedCameraId;
-
-        L.circleMarker(pt, {
-          radius: isSelected ? 9 : 7,
-          color: isToll ? "#F5B544" : "#7C8CFF",
-          weight: 2,
-          fillColor: isToll ? "#F5B544" : isSelected ? "#7C8CFF" : "#101830",
-          fillOpacity: 1,
-        })
-          .bindPopup(
-            `<div style="font-family:Inter,sans-serif;font-size:12px;color:#F2F5FF;">` +
-              `<strong>#${idx + 1} ${node.node_id}</strong><br/>${node.label}<br/>` +
-              `<span style="font-family:monospace;">IST: ${node.calibrated_ist_ts}</span><br/>` +
-              `<span style="font-family:monospace;">Drift: ${
-                node.applied_offset_sec >= 0 ? "+" : ""
-              }${node.applied_offset_sec.toFixed(1)} s</span>` +
-              `${node.plate_validated ? `<br/><strong>Plate: ${node.plate_validated}</strong>` : ""}` +
-              `</div>`
-          )
-          .addTo(map);
-      });
-
-      if (coords.length >= 2) {
-        L.polyline(coords, { color: "#7C8CFF", weight: 3, dashArray: "6 4" }).addTo(map);
-        map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
-      } else {
-        map.setView(coords[0], 13);
-      }
-    }
+    // Keep tiles correct when the container resizes (tabs, sidebar collapse).
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    ro.observe(containerRef.current);
 
     return () => {
+      ro.disconnect();
+      map.stop();
       map.remove();
-      mapInstanceRef.current = null;
+      mapRef.current = null;
+      layerRef.current = null;
+      markersRef.current.clear();
     };
-  }, [gis, selectedCameraId]);
+  }, []);
+
+  // Rebuild route layers when the GIS payload changes.
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = layerRef.current;
+    if (!map || !layer) return;
+    layer.clearLayers();
+    markersRef.current.clear();
+    if (!gis || gis.timeline_ist.length === 0) return;
+
+    const coords: [number, number][] = gis.timeline_ist.map((n) => [n.latitude, n.longitude]);
+    if (coords.length >= 2) {
+      L.polyline(coords, { color: ACCENT, weight: 6, opacity: 0.18 }).addTo(layer);
+      L.polyline(coords, { color: ACCENT, weight: 2.5, dashArray: "6 6", opacity: 0.95 }).addTo(layer);
+    }
+
+    gis.timeline_ist.forEach((node, idx) => {
+      const isToll = node.node_type === "FASTAG_TOLL_PLAZA";
+      const m = L.circleMarker([node.latitude, node.longitude], {
+        radius: 7,
+        color: isToll ? WARN : ACCENT,
+        weight: 2,
+        fillColor: "#131317",
+        fillOpacity: 1,
+      })
+        .bindTooltip(`#${idx + 1} ${escapeHtml(node.label)}`, { direction: "top", offset: [0, -6] })
+        .bindPopup(
+          `<div style="min-width:180px">` +
+            `<div style="font-weight:600">#${idx + 1} ${escapeHtml(node.node_id)}</div>` +
+            `<div style="color:#A8A8B2;margin-top:2px">${escapeHtml(node.label)}</div>` +
+            `<div style="font-family:'JetBrains Mono Variable',monospace;font-size:12px;margin-top:8px">` +
+            `IST ${escapeHtml(node.calibrated_ist_ts)}<br/>Δ ${node.applied_offset_sec >= 0 ? "+" : ""}${node.applied_offset_sec.toFixed(1)} s` +
+            `${node.plate_validated ? `<br/>Plate ${escapeHtml(node.plate_validated)}` : ""}</div></div>`
+        )
+        .addTo(layer);
+      markersRef.current.set(node.node_id, m);
+    });
+
+    if (coords.length >= 2) map.fitBounds(L.latLngBounds(coords), { padding: [28, 28], animate: false });
+    else map.setView(coords[0], 13, { animate: false });
+  }, [gis]);
+
+  // Highlight the selected camera without rebuilding the map.
+  useEffect(() => {
+    markersRef.current.forEach((m, id) => {
+      const selected = id === selectedCameraId;
+      const isToll = (m.options.color ?? "") === WARN;
+      m.setStyle({ fillColor: selected ? (isToll ? WARN : ACCENT) : "#131317", weight: selected ? 3 : 2 });
+      m.setRadius(selected ? 9 : 7);
+      if (selected) m.bringToFront();
+    });
+  }, [selectedCameraId, gis]);
+
+  const full = variant === "full";
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="agent-card overflow-hidden !shadow-none">
-        <div className="flex items-center justify-between border-b border-white/10 bg-black/20 px-3 py-2">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink0">
-            <Navigation className="h-3.5 w-3.5 text-agentSoft" />
-            <span>Offline corridor map · local tiles</span>
-          </div>
-          {gis && (
-            <span className="font-forensic-mono text-[11px] text-ink2">
-              {gis.summary.node_count} nodes · {gis.summary.total_distance_km.toFixed(2)} km
-            </span>
-          )}
-        </div>
-        <div ref={mapContainerRef} className="h-[240px] w-full" />
-      </div>
-
-      {gis && gis.anomaly_flags.length > 0 && (
-        <div className="rounded-lg border border-reject/30 bg-reject/10 p-2.5 text-[12px] text-reject">
-          <div className="flex items-center gap-1.5 font-semibold">
-            <AlertTriangle className="h-4 w-4" />
-            <span>Impossible-speed anomaly flagged</span>
-          </div>
-          {gis.anomaly_flags.map((f, i) => (
-            <div key={i} className="font-forensic-mono mt-1 text-[11px]">
-              {f.leg}: {f.implied_speed_kmh} km/h — {f.reason}
+    <div className={full ? "grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]" : "flex flex-col gap-4"}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <section className="card overflow-hidden" aria-label="Offline corridor map">
+          <div className="card-header">
+            <div>
+              <h3 className="text-sm font-semibold">Corridor map</h3>
+              <p className="text-xs text-ink2">Local tiles only · no network</p>
             </div>
-          ))}
-        </div>
-      )}
+            <div className="flex items-center gap-3 text-xs text-ink2">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border-2 border-accent" aria-hidden="true" /> CCTV
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border-2 border-warn" aria-hidden="true" /> FASTag
+              </span>
+            </div>
+          </div>
+          <div ref={containerRef} className={`w-full ${full ? "h-[420px] lg:h-[520px]" : "h-[260px]"}`} />
+          {gis && (
+            <div className="grid grid-cols-2 gap-4 border-t border-white/[0.06] px-4 py-3 sm:grid-cols-4">
+              <Stat label="Nodes" value={gis.summary.node_count} />
+              <Stat label="Distance" value={`${gis.summary.total_distance_km.toFixed(2)} km`} />
+              <Stat label="Span" value={fmtSpan(gis.summary.total_span_sec)} />
+              <Stat
+                label="Anomalies"
+                value={gis.summary.anomaly_count}
+                tone={gis.summary.anomaly_count ? "text-danger" : "text-ink0"}
+              />
+            </div>
+          )}
+        </section>
 
-      <div className="agent-card !shadow-none p-3">
-        <SectionHeader icon={Route} title="Calibrated IST timeline" />
-        {!gis || gis.timeline_ist.length === 0 ? (
-          <div className="text-[12px] text-ink2">No geospatial timeline nodes yet.</div>
-        ) : (
-          <ol className="space-y-2.5 border-l-2 border-agent/30 pl-3">
-            {gis.timeline_ist.map((node, idx) => (
-              <li key={`${node.node_id}-${idx}`} className="relative text-[12px]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1 font-semibold text-ink0">
-                    <MapPin className="h-3 w-3 text-agentSoft" />
-                    <span>
-                      #{idx + 1} {node.node_id}
-                    </span>
-                  </span>
-                  <span className="font-forensic-mono text-[11px] font-semibold text-agentSoft">
-                    {node.calibrated_ist_ts}
-                  </span>
-                </div>
-                <div className="text-[11px] text-ink1">{node.label}</div>
-                <div className="font-forensic-mono mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-ink2">
-                  <span>
-                    Δ {node.applied_offset_sec >= 0 ? "+" : ""}
-                    {node.applied_offset_sec.toFixed(1)}s
-                  </span>
-                  {node.plate_validated && (
-                    <span className="agent-pill agent-pill-signal !py-0">
-                      FASTag {node.plate_validated}
-                    </span>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
+        {gis && gis.anomaly_flags.length > 0 && (
+          <Banner tone="danger" icon={AlertTriangle} title="Impossible-speed anomaly flagged">
+            <ul className="mono mt-1 space-y-1 text-xs">
+              {gis.anomaly_flags.map((f, i) => (
+                <li key={i} className="break-words">
+                  {f.leg} · {f.implied_speed_kmh} km/h · {f.reason}
+                </li>
+              ))}
+            </ul>
+          </Banner>
+        )}
+
+        {full && gis && gis.legs.length > 0 && (
+          <section className="card overflow-hidden" aria-label="Route legs">
+            <div className="card-header">
+              <h3 className="text-sm font-semibold">Route legs</h3>
+              <Gauge className="h-4 w-4 text-ink2" aria-hidden="true" />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>From → to</th>
+                    <th className="text-right">Distance</th>
+                    <th className="text-right">Elapsed</th>
+                    <th className="text-right">Speed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {gis.legs.map((leg, i) => (
+                    <tr key={i}>
+                      <td className="mono text-xs text-ink1">
+                        {leg.from_node} <span className="text-ink3">→</span> {leg.to_node}
+                      </td>
+                      <td className="mono text-right text-xs">{leg.distance_km.toFixed(2)} km</td>
+                      <td className="mono text-right text-xs">{fmtSpan(leg.elapsed_sec)}</td>
+                      <td className="text-right">
+                        <span className={`mono text-xs ${leg.speed_anomaly_flag ? "text-danger" : "text-ink0"}`}>
+                          {leg.implied_speed_kmh.toFixed(1)} km/h
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
       </div>
+
+      <section className="card" aria-labelledby="timeline-title">
+        <div className="card-header">
+          <div>
+            <h3 id="timeline-title" className="text-sm font-semibold">
+              Calibrated IST timeline
+            </h3>
+            <p className="text-xs text-ink2">DVR clocks corrected to FASTag anchors</p>
+          </div>
+          <Route className="h-4 w-4 text-ink2" aria-hidden="true" />
+        </div>
+        {!gis || gis.timeline_ist.length === 0 ? (
+          <EmptyState icon={MapPin} title="No timeline yet" hint="Nodes appear once the agent completes Stage 7." />
+        ) : (
+          <ol className={`p-4 ${full ? "" : "max-h-[420px] overflow-y-auto"}`}>
+            {gis.timeline_ist.map((node, idx) => {
+              const isToll = node.node_type === "FASTAG_TOLL_PLAZA";
+              const selected = node.node_id === selectedCameraId;
+              const last = idx === gis.timeline_ist.length - 1;
+              return (
+                <li key={`${node.node_id}-${idx}`} className="relative flex gap-3 pb-4 last:pb-0">
+                  {!last && <span className="absolute bottom-0 left-[11px] top-6 w-px bg-white/[0.08]" aria-hidden="true" />}
+                  <span
+                    className={`relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 bg-surface ${
+                      isToll ? "border-warn" : "border-accent"
+                    } ${selected ? (isToll ? "bg-warn" : "bg-accent") : ""}`}
+                    aria-hidden="true"
+                  >
+                    {isToll ? (
+                      <Car className={`h-3 w-3 ${selected ? "text-black" : "text-warn"}`} />
+                    ) : (
+                      <span className={`mono text-[10px] font-semibold ${selected ? "text-white" : "text-accentSoft"}`}>{idx + 1}</span>
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="truncate text-sm font-medium text-ink0">{node.label.replace(" [SYNTHETIC DEMO]", "")}</span>
+                      <span className="mono flex items-center gap-1 text-xs text-ink1">
+                        <Timer className="h-3 w-3 text-ink2" aria-hidden="true" />
+                        {node.calibrated_ist_ts.replace(/^\d{4}-\d{2}-\d{2}T/, "").replace("+05:30", "")}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink2">
+                      <span className="mono">{node.node_id}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="mono">
+                        Δ {node.applied_offset_sec >= 0 ? "+" : ""}
+                        {node.applied_offset_sec.toFixed(1)} s
+                      </span>
+                      {node.plate_validated && <span className="badge badge-ok h-5 px-2 text-2xs mono">{node.plate_validated}</span>}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
     </div>
   );
 };

@@ -12,6 +12,7 @@ export const App: React.FC = () => {
 
   const handleLogout = () => {
     forensicApi.setToken(null);
+    history.replaceState(null, "", window.location.pathname);
     setActiveCase(null);
     setPipeline(undefined);
     setSession(null);
